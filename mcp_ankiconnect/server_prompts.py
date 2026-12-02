@@ -50,12 +50,14 @@ Card quality rules (almost every rejected card fails rule 1):
    cloze number for a set that is one concept, or "name the N..." cards.
 4. Retrieve the reasoning: a visible "because / so X is unsuitable" hands it
    over. Cloze it, make it the Back of a Basic card, or cut it.
-5. Extra is not storage: anything that must be known gets its own card. Detail
-   that makes a cloze easier belongs in Extra, not on the front.
+5. Extra holds understanding (mechanism, diagrams, visual examples, mnemonics):
+   anything that must be known gets its own card. Detail that makes a cloze
+   easier belongs in Extra, not on the front.
 6. Test the knowledge directly. Skip vignettes unless their features are the
    cue being learned; the learner memorises the story, not the fact.
-7. One question per card, answerable in under 10 seconds. No MCQs, yes/no or
-   option letters. Cloze the specifics (numbers, thresholds, colours, days).
+7. One question per card, answerable in about 10 seconds (a higher-order card
+   testing a procedure may run longer). No MCQs, yes/no or option letters.
+   Cloze the specifics (numbers, thresholds, colours, days).
 8. Merge co-dependent facts into one cloze number; keep both sides of a
    contrast together.
 9. Card only what is needed: cut legacy, arithmetic and trivially obvious cards.

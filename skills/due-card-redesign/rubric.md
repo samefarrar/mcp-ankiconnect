@@ -1,8 +1,7 @@
 # Triage rubric
 
-Before classifying, load the **card-judgement** skill and read its *Triage calibration* section,
-which records the flags learners override. If a personal judgement skill is loaded, its calibration
-wins.
+Before classifying, load the **card-judgement** skill (and any personal judgement skill, whose
+calibration wins over the one below).
 
 For each note, decide `"bad"` (worth redesigning) or `"ok"` (leave alone). Mark "bad" only when the
 design genuinely harms recall: it takes more than ten seconds, it is ambiguous, it tests recognition
@@ -37,11 +36,22 @@ doubt about a short card, mark it "ok".
 Severity: 1 minor, 2 a clear design flaw, 3 badly broken (leech-prone, unanswerable or wrong). Mark
 "bad" only for severity ≥ 2, or severity 1 with OUTDATED or TYPO in the testable content.
 
-## Leave alone ("ok") unless broken
+## Calibration
 
-- Cards in the learner's own specialist area, and deliberately multi-part higher-order cards.
-- Short one- or two-cloze cards with only a mild leak or ambiguity.
-- Anything the personal overlay lists as exempt (by tag or deck).
+Learners override "bad" flags almost always towards **ok**, for:
+
+- **A short one- or two-cloze card with a mild leak** the learner already knows (`{{c1::Fasting}}
+  plasma glucose < {{c2::7}}`; `A {{c1::stye}} is {{c2::an inflammatory lid swelling}}`). Flag it only
+  if the leak makes the card unanswerable.
+- **A set the learner treats as one well-known list** (the MS risk factors).
+- **A card in the learner's own specialist area** (research, work).
+- **A higher-order card that tests a procedure** rather than itemised facts (capacity-assessment
+  domains): the ten-second limit does not bind it.
+- **Anything the personal overlay lists as exempt** (by tag or deck).
+
+Agree "bad" without hesitation for MCQ, letter or yes/no answers; image-only cards with no question;
+wrong or outdated facts; long paragraph answers; and unhinted clozes hiding whole clauses. Image
+Occlusion notes are skipped.
 
 ## Output
 

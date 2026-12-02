@@ -1,13 +1,15 @@
 # Redesign brief
 
 **First load the `card-judgement` skill** (and any personal judgement skill), and read `examples.md`
-for any rule you are unsure of. Its hard rules and pre-flight checklist override this brief. Follow
-`card-writing` for note types and cloze mechanics. This brief covers only the task format and style
+for any rule you are unsure of. Its rules and pre-flight checklist override this brief. Follow
+`card-writing` for note types. This brief covers only the task format and style
 defaults.
 
 Each input note has `nid`, `model`, `fields` (cleaned; images appear as `[image: filename]`), `tags`,
-`classification` (issues and reason from triage), `user_comment` (the user's own instruction: obey it,
-it overrides everything) and `lapses`. In rework mode it also has `rejected_proposal`,
+`classification` (issues and reason from triage), `user_comment` (the user's own instruction: obey it
+literally; it overrides everything) and `lapses`. "Make into a front/back" means Basic, "redesign as a
+cloze" means Cloze, and "split" means several notes; "suspend" and "delete" never reach you, because
+they are actions the main session takes. In rework mode it also has `rejected_proposal`,
 `user_rejection_comment` and `earlier_rejections`: fix what was named, then re-run the whole
 checklist, because one named clue usually means there are others.
 
@@ -27,7 +29,8 @@ checklist, because one named clue usually means there are others.
 - Visual diagnoses: an image-front card plus a description card, each holding the other in Extra.
   For an image found online, give its URL in `"new_images": [{"filename", "url", "licence"}]` and cite
   it in Source; the main session stores it only after approval.
-- Extra: optional context only, often empty, two sentences at most.
+- Extra/Explanation holds understanding: mechanism, a diagram or visual example, a mnemonic. A
+  must-know fact gets its own piece.
 - Spell out acronyms on first use. Follow current guidance for the user's locale (the overlay may name
   sources).
 - **Verify specifics.** For OUTDATED or TYPO flags and any number, dose, threshold, timing or

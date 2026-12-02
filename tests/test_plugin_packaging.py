@@ -36,11 +36,13 @@ async def test_skills_only_call_registered_tools():
     assert unknown == set()
 
 
-async def test_card_writing_tool_table_names_real_tools():
+async def test_card_writing_names_only_real_tools():
+    """card-writing is the mechanics skill: every snake_case name it puts in
+    backticks must be a tool, or one of the few parameters it explains."""
     tools = await _tool_names()
-    table = (ROOT / "skills/card-writing/SKILL.md").read_text().split("## 2.")[0]
-    not_tools = {"note_ids", "best_performance"}  # an argument and a value
-    named = set(BACKTICKED_WORD.findall(table)) - not_tools
+    parameters = {"today_only", "card_id"}
+    text = (ROOT / "skills/card-writing/SKILL.md").read_text()
+    named = set(BACKTICKED_WORD.findall(text)) - parameters
     assert named - tools == set()
 
 
