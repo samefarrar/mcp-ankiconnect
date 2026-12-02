@@ -106,9 +106,8 @@ copy with `uv`, so tools and skills always match) plus three skills:
 
 - `card-writing`: note types, cloze engineering, the approve-then-add workflow
   and the review cycle.
-- `card-judgement`: the quality bar every card must clear, with a pre-flight
-  checklist and triage calibration distilled from thousands of real
-  approve/reject verdicts.
+- `card-judgement`: the quality bar every card must clear, distilled from
+  thousands of real approve/reject verdicts, with a pre-flight checklist.
 - `due-card-redesign`: triage a batch of due, red-flagged or leech cards with
   parallel subagents, agree verdicts and redesigns in chat, apply them, carry
   scheduling over with `copy_scheduling`, and log verdicts so the rules improve.
