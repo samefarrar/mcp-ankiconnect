@@ -67,3 +67,28 @@ def test_plugin_declares_no_user_settings():
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
     assert "userConfig" not in plugin
     assert "user_config" not in (ROOT / ".mcp.json").read_text()
+
+
+def test_mcpb_manifest_matches_package():
+    """The .mcpb bundle is built from this package; its version must match."""
+    manifest = json.loads((ROOT / "mcpb/manifest.json").read_text())
+    package = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert manifest["version"] == package["version"]
+    assert manifest["server"]["type"] == "uv"
+
+
+def test_committed_bundle_holds_the_current_source():
+    """Regression guard: a stale bundle ships old server code. Rebuild with
+    scripts/build_mcpb.sh after changing anything under mcp_ankiconnect/."""
+    import zipfile
+
+    with zipfile.ZipFile(ROOT / "bundle/ankiconnect.mcpb") as bundle:
+        names = set(bundle.namelist())
+        for path in (ROOT / "mcp_ankiconnect").rglob("*"):
+            if path.is_file() and "__pycache__" not in path.parts:
+                rel = path.relative_to(ROOT).as_posix()
+                assert rel in names, f"{rel} missing from bundle"
+                assert bundle.read(rel) == path.read_bytes(), f"{rel} is stale"
+        assert json.loads(bundle.read("manifest.json")) == json.loads(
+            (ROOT / "mcpb/manifest.json").read_text()
+        )

@@ -259,6 +259,14 @@ function applyHostContext(ctx) {
     fonts.textContent = styles.css.fonts;
     document.head.appendChild(fonts);
   }
+  // Safe-area insets: space the host keeps clear (notches, overlays). Added to
+  // the page's own 12px padding so cards never sit under host chrome.
+  const inset = ctx.safeAreaInsets;
+  if (inset) {
+    const side = (n) => `${12 + (Number(n) || 0)}px`;
+    document.body.style.padding =
+      `${side(inset.top)} ${side(inset.right)} ${side(inset.bottom)} ${side(inset.left)}`;
+  }
   const box = ctx.containerDimensions;
   if (box) {
     if ("height" in box) root.style.height = "100vh";

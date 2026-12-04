@@ -123,6 +123,11 @@ port from the add-on's own settings, and opens Anki in the background when a
 tool needs it. To override either, set `ANKI_CONNECT_URL` or
 `ANKI_AUTO_LAUNCH=false` in the environment Claude runs in.
 
+**Desktop Extension.** `bundle/ankiconnect.mcpb` packages the same server as a
+Claude Desktop extension (MCPB, `uv` server type). Install it from the desktop
+app's extension settings; the app manages Python and dependencies. Rebuild it
+with `scripts/build_mcpb.sh`.
+
 **Personal overlays.** The skills are generic on purpose. To teach them your own
 conventions (default deck, note types, tags, flag meanings) and your own
 verdicts, write a small plugin of your own that depends on `ankiconnect` and
