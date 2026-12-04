@@ -96,3 +96,13 @@ def test_committed_bundle_holds_the_current_source():
         assert json.loads(bundle.read("manifest.json")) == json.loads(
             (ROOT / "mcpb/manifest.json").read_text()
         )
+
+
+def test_redesign_chat_verdicts_spell_out_what_each_word_does():
+    """Regression: in a chat fallback, Claude told the user "approve (keep
+    as is), reject (redesign it)", the reverse of the review page. Chat uses
+    its own words, each defined where it is asked for."""
+    skill = (ROOT / "skills/due-card-redesign/SKILL.md").read_text()
+    assert "`bad` = redesign it" in skill and "`ok` = keep it as it is" in skill
+    assert "`approve` = apply the proposal" in skill
+    assert "`rework` = redesign it again" in skill
