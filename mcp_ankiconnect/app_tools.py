@@ -44,6 +44,7 @@ CARD_REVIEW_URI = "ui://ankiconnect/card-review.html"
 UI_EXTENSION = "io.modelcontextprotocol/ui"
 DEFAULT_DECISIONS_FILE = Path.home() / ".mcp-ankiconnect" / "decisions.jsonl"
 MAX_REVIEW_NOTES = 50
+_INSTALL_ROOT = Path(__file__).resolve().parents[1]
 
 Verdict = Literal["approve", "reject", "skip"]
 _VERDICTS: frozenset[str] = frozenset({"approve", "reject", "skip"})
@@ -72,7 +73,7 @@ def _decisions_path() -> Path:
 )
 def card_review_page() -> str:
     """Serve the self-contained review page (no external scripts, for CSP)."""
-    log_ui_event("page_fetched")
+    log_ui_event("page_fetched", host=host_page_support(_client_params())[1])
     return files("mcp_ankiconnect").joinpath("ui/card_review.html").read_text()
 
 
@@ -83,7 +84,15 @@ def log_ui_event(event: str, **fields: Any) -> None:
     says whether it ever fetched the page. Best effort: a logging failure
     must never break the tool that called it.
     """
-    record = {"event": event, **fields, "at": datetime.now(UTC).isoformat()}
+    record = {
+        "event": event,
+        **fields,
+        # Which installed copy wrote this: Settings, plugin and .mcpb installs
+        # run from different folders and can share this log.
+        "pid": os.getpid(),
+        "server": str(_INSTALL_ROOT),
+        "at": datetime.now(UTC).isoformat(),
+    }
     path = _decisions_path().parent / "ui-events.jsonl"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

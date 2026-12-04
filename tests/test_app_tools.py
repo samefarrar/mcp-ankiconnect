@@ -218,6 +218,26 @@ async def test_record_decisions_refuses_unknown_verdicts(decisions_file):
     assert not decisions_file.exists()
 
 
+async def test_every_event_names_the_server_that_wrote_it(anki, events):
+    # Regression: a page_fetched line appeared minutes before a review and
+    # nothing said which installed copy (plugin, bundle, Settings) wrote it.
+    import os
+    from pathlib import Path
+
+    from mcp_ankiconnect import app_tools
+    from mcp_ankiconnect.server import mcp
+
+    list(await mcp.read_resource(CARD_REVIEW_URI))
+    anki.notes_info.return_value = _notes((1, "Q1"))
+    await open_card_review(note_ids=[1])
+    fetched, opened = events()[-2:]
+    for line in (fetched, opened):
+        assert line["pid"] == os.getpid()
+        assert line["server"] == str(Path(app_tools.__file__).resolve().parents[1])
+        assert "host" in line
+    assert fetched["event"] == "page_fetched" and fetched["host"] == "unknown"
+
+
 def test_event_log_failure_never_breaks_a_tool(monkeypatch, tmp_path):
     from mcp_ankiconnect.app_tools import log_ui_event
 
