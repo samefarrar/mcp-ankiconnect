@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "ankiconnect",
   "display_name": "Anki (AnkiConnect)",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "description": "Review, write, search and redesign Anki cards through the AnkiConnect add-on, with an in-chat card review page.",
   "author": {
     "name": "samefarrar",
