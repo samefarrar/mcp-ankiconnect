@@ -159,16 +159,9 @@ async def _find_due_card_ids(
     if day < 0:
         raise ValueError("Day must be non-negative.")
 
-    # Construct the search query
-    # prop:due=0 means due today
-    # prop:due=1 means due tomorrow (relative to review time)
-    # prop:due<=N finds cards due today up to N days in the future.
-    if day == 0:
-        prop = "prop:due=0"  # Due exactly today
-    else:
-        prop = f"prop:due<={day}"
-
-    query = f"is:due -is:suspended {prop}"
+    # is:due already means due today or overdue, learning cards included (Anki's own
+    # "Due"); prop:due=0 would drop overdue and learning cards. Later days add prop:due<=N.
+    query = "is:due -is:suspended" if day == 0 else f"is:due -is:suspended prop:due<={day}"
     if deck:
         query += f" {_deck_clause(deck)}"
 
@@ -523,7 +516,7 @@ def _build_note_payload(
 @mcp.tool(annotations=READ_ONLY)
 @handle_anki_connection_error  # Apply decorator
 async def num_cards_due_today(deck: str | None = None) -> str:
-    """Get the number of cards due exactly today, with an optional deck filter."""
+    """Get the number of cards due today, overdue and learning cards included, with an optional deck filter."""
     async with get_anki_client() as anki:
         # Use the helper, specifying day=0 for today
         card_ids = await _find_due_card_ids(anki, deck, day=0)

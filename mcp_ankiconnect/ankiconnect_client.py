@@ -1,5 +1,8 @@
 import asyncio
+import json
 import logging
+import os
+import time
 from enum import Enum
 from typing import Any, Protocol
 
@@ -146,6 +149,9 @@ class AnkiConnectClient:
             # version=ANKI_CONNECT_VERSION, # version is now in AnkiConnectRequest default
             params=params
         )
+        body = request.to_dict()
+        if key := os.environ.get("ANKI_CONNECT_API_KEY"):
+            body["key"] = key  # AnkiConnect's apiKey, for a remote Anki
 
         logger.debug(f"Invoking AnkiConnect action: {action.value} with params: {params}")
 
@@ -157,7 +163,7 @@ class AnkiConnectClient:
             try:
                 response = await self.client.post(
                     "/", # POST to base_url root
-                    json=request.to_dict() # Use the method to get dict
+                    json=body
                 )
                 response.raise_for_status() # Check for HTTP 4xx/5xx errors first
 
@@ -266,6 +272,13 @@ class AnkiConnectClient:
     async def answer_cards(self, answers: list[dict]) -> list[bool]:
         # AnkiConnect expects list of {"cardId": int, "ease": int}
         # Ensure the input format matches or convert here if needed
+        if os.environ.get("ANKI_WRITE_LOG"):
+            await self._journal(
+                "answer_cards",
+                await self.invoke(
+                    AnkiAction.CARDS_INFO, cards=[a["cardId"] for a in answers]
+                ),
+            )
         return await self.invoke(AnkiAction.ANSWER_CARDS, answers=answers)
 
     async def model_field_names(self, model_name: str) -> list[str]:
@@ -309,15 +322,44 @@ class AnkiConnectClient:
         return await self.invoke(AnkiAction.STORE_MEDIA_FILE, **params)
 
     # --- Edit / inspect wrappers ---
+    async def _journal(self, tool: str, before: Any) -> None:
+        """Append the state a write is about to replace to ANKI_WRITE_LOG (JSONL), so it can be put back.
+
+        Why: agents may edit cards unattended; snapshots restore the whole
+        collection, this restores one note. A failed journal must never block the write.
+        """
+        path = os.environ.get("ANKI_WRITE_LOG")
+        if not path:
+            return
+        try:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"t": time.time(), "tool": tool, "before": before}) + "\n")
+        except OSError as e:
+            logger.warning(f"write journal failed: {e}")
+
+    async def _journal_cards(self, tool: str, cards: list[int]) -> None:
+        """Journal the cards' current state (deck, due, interval, ease, flags) before a write."""
+        if os.environ.get("ANKI_WRITE_LOG") and cards:
+            await self._journal(tool, await self.invoke(AnkiAction.CARDS_INFO, cards=list(cards)))
+
     async def update_note_fields(self, note: dict) -> None:
         """note must be {"id": int, "fields": {field_name: value, ...}}."""
+        if os.environ.get("ANKI_WRITE_LOG"):
+            await self._journal(
+                "update_note_fields",
+                await self.invoke(AnkiAction.NOTES_INFO, notes=[note["id"]]),
+            )
         return await self.invoke(AnkiAction.UPDATE_NOTE_FIELDS, note=note)
 
     async def add_tags(self, notes: list[int], tags: str) -> None:
         """`tags` is a space-separated string (AnkiConnect's format)."""
+        if os.environ.get("ANKI_WRITE_LOG"):
+            await self._journal("add_tags", await self.invoke(AnkiAction.NOTES_INFO, notes=notes))
         return await self.invoke(AnkiAction.ADD_TAGS, notes=notes, tags=tags)
 
     async def remove_tags(self, notes: list[int], tags: str) -> None:
+        if os.environ.get("ANKI_WRITE_LOG"):
+            await self._journal("remove_tags", await self.invoke(AnkiAction.NOTES_INFO, notes=notes))
         return await self.invoke(AnkiAction.REMOVE_TAGS, notes=notes, tags=tags)
 
     async def suspend(self, cards: list[int]) -> bool:
@@ -330,16 +372,20 @@ class AnkiConnectClient:
         return await self.invoke(AnkiAction.ARE_SUSPENDED, cards=cards)
 
     async def change_deck(self, cards: list[int], deck: str) -> None:
+        await self._journal_cards("change_deck", cards)
         return await self.invoke(AnkiAction.CHANGE_DECK, cards=cards, deck=deck)
 
     async def set_due_date(self, cards: list[int], days: str) -> bool:
         """`days` examples: "1" (1 day from now), "1-7" (random in range), "3!" (reset interval)."""
+        await self._journal_cards("set_due_date", cards)
         return await self.invoke(AnkiAction.SET_DUE_DATE, cards=cards, days=days)
 
     async def forget_cards(self, cards: list[int]) -> None:
+        await self._journal_cards("forget_cards", cards)
         return await self.invoke(AnkiAction.FORGET_CARDS, cards=cards)
 
     async def relearn_cards(self, cards: list[int]) -> None:
+        await self._journal_cards("relearn_cards", cards)
         return await self.invoke(AnkiAction.RELEARN_CARDS, cards=cards)
 
     async def get_reviews_of_cards(self, cards: list[int]) -> dict:
@@ -358,6 +404,7 @@ class AnkiConnectClient:
         """
         actions = [
             {"action": action.value, "version": 6, "params": params}
+            | ({"key": k} if (k := os.environ.get("ANKI_CONNECT_API_KEY")) else {})
             for params in params_list
         ]
         replies = await self.invoke(AnkiAction.MULTI, actions=actions)
@@ -392,6 +439,7 @@ class AnkiConnectClient:
             }
             for cid, kv in values.items()
         ]
+        await self._journal_cards("set_card_values", list(values))
         replies = await self._multi(AnkiAction.SET_SPECIFIC_VALUE_OF_CARD, params)
         return {
             cid: _card_value_error(result, error)

@@ -72,7 +72,7 @@ async def test_num_cards_due_today_success(mock_anki_client):
     # Test without deck
     result_all = await num_cards_due_today()
     mock_anki_client.find_cards.assert_called_with(
-        query="is:due -is:suspended prop:due=0"
+        query="is:due -is:suspended"
     )
     assert result_all == "There are 3 cards due today across all decks."
 
@@ -81,7 +81,7 @@ async def test_num_cards_due_today_success(mock_anki_client):
     mock_anki_client.find_cards.return_value = [101]  # Simulate finding 1 card
     result_deck = await num_cards_due_today(deck="TestDeck")
     mock_anki_client.find_cards.assert_called_with(
-        query='is:due -is:suspended prop:due=0 "deck:TestDeck"'
+        query='is:due -is:suspended "deck:TestDeck"'
     )
     assert result_deck == "There are 1 cards due today in deck 'TestDeck'."
 
@@ -234,7 +234,7 @@ async def test_fetch_due_cards_for_review_success(mock_anki_client):
 
     # Check find_cards call (for today, day=0)
     mock_anki_client.find_cards.assert_called_once_with(
-        query="is:due -is:suspended prop:due=0"
+        query="is:due -is:suspended"
     )
     # Check cards_info call (limited to 1)
     mock_anki_client.cards_info.assert_called_once_with(card_ids=[201])
