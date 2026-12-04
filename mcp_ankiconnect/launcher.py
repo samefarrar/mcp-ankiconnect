@@ -27,6 +27,7 @@ from typing import Any, Protocol
 from urllib.parse import urlparse
 
 import httpx
+from mcp.types import CallToolResult, TextContent
 
 from .ankiconnect_client import AnkiConnectionError
 
@@ -195,8 +196,27 @@ def with_notes(result: Any, notes: list[str]) -> Any:
         return f"{text}\n{result}"
     if isinstance(result, dict):
         return {**result, "note": text}
+    if isinstance(result, CallToolResult):
+        return _with_notes_on_full_result(result, text)
     logger.info(f"Not attaching launch note to {type(result).__name__} result")
     return result
+
+
+def _with_notes_on_full_result(result: CallToolResult, text: str) -> CallToolResult:
+    """Prefix the first text block (the model's view) and add `note` to the
+    structured content (the review page's view), so both audiences see it."""
+    content = list(result.content)
+    first = next((i for i, c in enumerate(content) if isinstance(c, TextContent)), None)
+    if first is None:
+        content.insert(0, TextContent(type="text", text=text))
+    else:
+        block = content[first]
+        content[first] = TextContent(type="text", text=f"{text}\n{block.text}")
+    structured = result.structuredContent
+    if structured is not None:
+        structured = {**structured, "note": text}
+    update = {"content": content, "structuredContent": structured}
+    return result.model_copy(update=update)
 
 
 # --- The launcher ----------------------------------------------------------

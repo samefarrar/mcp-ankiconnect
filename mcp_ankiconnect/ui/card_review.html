@@ -5,30 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Card review</title>
 <style>
+  /* Our tokens read the host's standard theme variables (MCP Apps spec,
+     "Theming"), falling back to our own palette when a host sends none. */
   :root {
-    --bg: #ffffff; --fg: #1f1f1d; --muted: #6b6a66; --line: #e4e2dc;
-    --card: #faf9f6; --ok: #2f7d4f; --bad: #b4412f; --accent: #3a5fa8;
+    --bg: var(--color-background-primary, #ffffff);
+    --card: var(--color-background-secondary, #faf9f6);
+    --fg: var(--color-text-primary, #1f1f1d);
+    --muted: var(--color-text-secondary, #6b6a66);
+    --line: var(--color-border-primary, #e4e2dc);
+    --ok: var(--color-text-success, #2f7d4f);
+    --bad: var(--color-text-danger, #b4412f);
+    --accent: var(--color-text-info, #3a5fa8);
+    --radius: var(--border-radius-md, 8px);
+    color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #1c1c1b; --fg: #ecebe7; --muted: #a3a19b; --line: #3a3936;
-      --card: #252524; --ok: #6cc08b; --bad: #e98a78; --accent: #8fb0ef;
+      --bg: var(--color-background-primary, #1c1c1b);
+      --card: var(--color-background-secondary, #252524);
+      --fg: var(--color-text-primary, #ecebe7);
+      --muted: var(--color-text-secondary, #a3a19b);
+      --line: var(--color-border-primary, #3a3936);
+      --ok: var(--color-text-success, #6cc08b);
+      --bad: var(--color-text-danger, #e98a78);
+      --accent: var(--color-text-info, #8fb0ef);
     }
   }
   :root[data-theme="dark"] {
-    --bg: #1c1c1b; --fg: #ecebe7; --muted: #a3a19b; --line: #3a3936;
-    --card: #252524; --ok: #6cc08b; --bad: #e98a78; --accent: #8fb0ef;
+    --bg: var(--color-background-primary, #1c1c1b);
+    --card: var(--color-background-secondary, #252524);
+    --fg: var(--color-text-primary, #ecebe7);
+    --muted: var(--color-text-secondary, #a3a19b);
+    --line: var(--color-border-primary, #3a3936);
+    --ok: var(--color-text-success, #6cc08b);
+    --bad: var(--color-text-danger, #e98a78);
+    --accent: var(--color-text-info, #8fb0ef);
   }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 12px; background: var(--bg); color: var(--fg);
-         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+         font: 14px/1.45 var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif); }
   header { display: flex; justify-content: space-between; align-items: baseline;
            gap: 8px; margin-bottom: 10px; }
   h1 { font-size: 15px; margin: 0; }
   #status { color: var(--muted); font-size: 13px; }
   #note { margin: 0 0 10px; padding: 6px 10px; border-radius: 6px; font-size: 13px;
           background: var(--card); border: 1px solid var(--line); color: var(--muted); }
-  .note { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  .note { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
           padding: 10px 12px; margin-bottom: 10px; }
   .note[data-decision="approve"] { border-left: 4px solid var(--ok); }
   .note[data-decision="reject"] { border-left: 4px solid var(--bad); }
@@ -64,6 +86,7 @@ const pending = new Map();
 let nextId = 1;
 let notes = [];
 let missing = 0;
+let initialized = false;
 const decisions = new Map(); // noteId -> {decision, comment}
 
 function send(msg) { window.parent.postMessage({ jsonrpc: "2.0", ...msg }, "*"); }
@@ -84,6 +107,10 @@ window.addEventListener("message", (event) => {
     msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
   } else if (msg.method === "ui/notifications/tool-result") {
     render(payloadOf(msg.params));
+  } else if (msg.method === "ui/notifications/host-context-changed") {
+    applyHostContext(msg.params);
+  } else if (msg.method === "ui/notifications/tool-cancelled") {
+    setStatus("The review was cancelled.");
   } else if (msg.id !== undefined && msg.method) {
     // Requests we don't implement (e.g. ui/resource-teardown): answer politely.
     send({ id: msg.id, result: {} });
@@ -91,6 +118,11 @@ window.addEventListener("message", (event) => {
 });
 
 function payloadOf(result) {
+  if (result && result.isError) {
+    // Show the server's SYSTEM_ERROR text instead of an empty "0 of 0".
+    const text = (result.content || []).map((c) => c.text || "").join(" ");
+    return { error: text || "The review could not be opened." };
+  }
   if (result && result.structuredContent) return result.structuredContent;
   const text = (result && result.content || []).find((c) => c.type === "text");
   try { return JSON.parse(text.text); } catch { return { notes: [], missing: [] }; }
@@ -185,8 +217,10 @@ async function submit() {
     setStatus(text || "Recorded.");
     const lines = list.map((d) =>
       `${d.note_id}: ${d.decision}${d.comment ? ` (${d.comment})` : ""}`);
-    await request("ui/message", { role: "user", content: { type: "text",
-      text: `I reviewed ${list.length} cards on the review page:\n${lines.join("\n")}` } });
+    // content is an array of blocks (the SDK schema; the spec's example shows
+    // a single object, which the official host rejects).
+    await request("ui/message", { role: "user", content: [{ type: "text",
+      text: `I reviewed ${list.length} cards on the review page:\n${lines.join("\n")}` }] });
   } catch (err) {
     setStatus(`Could not record decisions: ${err.message}`);
     button.disabled = false;
@@ -194,18 +228,56 @@ async function submit() {
 }
 document.getElementById("submit").addEventListener("click", submit);
 
-new ResizeObserver(() => notify("ui/notifications/size-changed",
-  { height: document.documentElement.scrollHeight })).observe(document.body);
+// Size: hosts may ignore messages sent before the handshake, so report only
+// once initialized, then on every change (a frame stuck at height 0 shows
+// nothing even though the page loaded).
+let lastHeight = -1;
+function reportSize() {
+  if (!initialized) return;
+  const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  if (height === lastHeight) return;
+  lastHeight = height;
+  notify("ui/notifications/size-changed", { height });
+}
+new ResizeObserver(reportSize).observe(document.documentElement);
+
+// Host context (initial, and on ui/notifications/host-context-changed):
+// theme, the host's standard CSS variables and fonts, and container size.
+function applyHostContext(ctx) {
+  if (!ctx) return;
+  const root = document.documentElement;
+  if (ctx.theme === "light" || ctx.theme === "dark") {
+    root.dataset.theme = ctx.theme;
+    root.style.colorScheme = ctx.theme;
+  }
+  const styles = ctx.styles || {};
+  for (const [name, value] of Object.entries(styles.variables || {})) {
+    if (name.startsWith("--") && typeof value === "string") root.style.setProperty(name, value);
+  }
+  if (styles.css && typeof styles.css.fonts === "string" && !document.getElementById("host-fonts")) {
+    const fonts = el("style", { id: "host-fonts" });
+    fonts.textContent = styles.css.fonts;
+    document.head.appendChild(fonts);
+  }
+  const box = ctx.containerDimensions;
+  if (box) {
+    if ("height" in box) root.style.height = "100vh";
+    else if (box.maxHeight) root.style.maxHeight = `${box.maxHeight}px`;
+    if ("width" in box) root.style.width = "100vw";
+    else if (box.maxWidth) root.style.maxWidth = `${box.maxWidth}px`;
+  }
+}
 
 (async () => {
   const init = await request("ui/initialize", {
     appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
-    appInfo: { name: "ankiconnect-card-review", version: "0.1.0" },
+    appInfo: { name: "ankiconnect-card-review", version: "0.2.0" },
     protocolVersion: PROTOCOL_VERSION,
   });
-  const theme = init && init.hostContext && init.hostContext.theme;
-  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  applyHostContext(init && init.hostContext);
   notify("ui/notifications/initialized", {});
+  initialized = true;
+  reportSize();
 })();
 </script>
 </body>

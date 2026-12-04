@@ -1,22 +1,33 @@
-"""Tests for the MCP Apps card-review spike in `mcp_ankiconnect.app_tools`.
+"""Tests for the MCP Apps card-review page in `mcp_ankiconnect.app_tools`.
 
-The page's JavaScript is checked by hand in a fake host (see the module
-docstring in `app_tools.py`); these tests pin the server side: tool metadata that links the page, the structured payload it
-renders, and the app-only decision log.
+The page's JavaScript is checked in the official reference host (see the
+module docstring in `app_tools.py`); these tests pin the server side: the
+metadata that links the page, the result each audience gets (a short text for
+the model, structured data for the page), the app-only decision log, and the
+UI event log used to debug hosts that announce support but show nothing.
 """
 
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from mcp.types import (
+    CallToolResult,
+    ClientCapabilities,
+    Implementation,
+    InitializeRequestParams,
+)
 
 from mcp_ankiconnect.ankiconnect_client import AnkiConnectClient
 from mcp_ankiconnect.app_tools import (
     APP_MIME_TYPE,
     CARD_REVIEW_URI,
+    host_page_support,
     open_card_review,
     record_card_decisions,
 )
+
+UI_CAPS = {"extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": [APP_MIME_TYPE]}}}
 
 
 @pytest.fixture
@@ -34,11 +45,45 @@ def patch_client(anki):
         yield cm
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def decisions_file(tmp_path, monkeypatch):
+    # Autouse: no test may write to the real ~/.mcp-ankiconnect.
     path = tmp_path / "decisions.jsonl"
     monkeypatch.setenv("ANKI_DECISIONS_FILE", str(path))
     return path
+
+
+@pytest.fixture
+def events(decisions_file):
+    """Read back the UI event log that sits beside the decisions log."""
+    path = decisions_file.parent / "ui-events.jsonl"
+    return lambda: [json.loads(x) for x in path.read_text().splitlines()]
+
+
+def _params(
+    capabilities: dict, name: str = "claude-desktop"
+) -> InitializeRequestParams:
+    return InitializeRequestParams(
+        protocolVersion="2025-06-18",
+        capabilities=ClientCapabilities.model_validate(capabilities),
+        clientInfo=Implementation(name=name, version="1"),
+    )
+
+
+@pytest.fixture
+def ui_host(monkeypatch):
+    """Pretend the connected app announced MCP Apps support."""
+    monkeypatch.setattr(
+        "mcp_ankiconnect.app_tools._client_params", lambda: _params(UI_CAPS)
+    )
+
+
+def _notes(*pairs: tuple[int, str]) -> list[dict]:
+    return [
+        {"noteId": nid, "modelName": "Basic", "tags": [],
+         "fields": {"Front": {"value": front}, "Back": {"value": ""}}}
+        for nid, front in pairs
+    ]
 
 
 async def _tools():
@@ -48,10 +93,19 @@ async def _tools():
     return {t.name: t for t in await mcp.list_tools()}
 
 
+# --- Linking the tool to its page ---
+
+
 async def test_open_card_review_links_the_page():
     tool = (await _tools())["open_card_review"]
     assert tool.meta["ui"]["resourceUri"] == CARD_REVIEW_URI
     assert "model" in tool.meta["ui"]["visibility"]
+
+
+async def test_open_card_review_also_sends_the_deprecated_link_key():
+    # The spec keeps the flat key for hosts that still read it.
+    tool = (await _tools())["open_card_review"]
+    assert tool.meta["ui/resourceUri"] == CARD_REVIEW_URI
 
 
 async def test_record_decisions_is_app_only():
@@ -60,45 +114,88 @@ async def test_record_decisions_is_app_only():
     assert tool.meta["ui"]["visibility"] == ["app"]
 
 
-async def test_page_resource_is_registered_as_mcp_app_html():
+async def test_page_resource_is_registered_as_mcp_app_html(events):
     from mcp_ankiconnect.server import mcp
 
     resources = {str(r.uri): r for r in await mcp.list_resources()}
     assert resources[CARD_REVIEW_URI].mimeType == APP_MIME_TYPE
     contents = list(await mcp.read_resource(CARD_REVIEW_URI))
     assert "ui/initialize" in contents[0].content
+    # Regression aid: whether a host ever fetched the page is now on record.
+    assert events()[-1]["event"] == "page_fetched"
 
 
-async def test_open_card_review_returns_clean_notes_in_order(anki):
-    anki.notes_info.return_value = [
-        {"noteId": 2, "modelName": "Basic", "tags": ["t"],
-         "fields": {"Front": {"value": "<b>Q2</b>"}, "Back": {"value": "A2"}}},
-        {"noteId": 1, "modelName": "Basic", "tags": [],
-         "fields": {"Front": {"value": "Q1"}, "Back": {"value": ""}}},
-    ]
+# --- What each audience gets back ---
+
+
+async def test_page_gets_clean_notes_in_order(anki):
+    anki.notes_info.return_value = _notes((2, "<b>Q2</b>"), (1, "Q1"))
     result = await open_card_review(note_ids=[1, 2], context={"2": "leaks c1"})
 
-    assert [n["noteId"] for n in result["notes"]] == [1, 2]
-    assert result["notes"][0]["fields"] == {"Front": "Q1"}
+    assert isinstance(result, CallToolResult)
+    data = result.structuredContent
+    assert [n["noteId"] for n in data["notes"]] == [1, 2]
+    assert data["notes"][0]["fields"] == {"Front": "Q1"}
     # The shared cleaner keeps light formatting; the page strips it for display.
-    assert result["notes"][1]["fields"]["Front"] == "<b>Q2</b>"
-    assert result["notes"][1]["context"] == "leaks c1"
-    assert result["missing"] == []
+    assert data["notes"][1]["fields"]["Front"] == "<b>Q2</b>"
+    assert data["notes"][1]["context"] == "leaks c1"
+    assert data["missing"] == []
 
 
-async def test_open_card_review_reports_missing_notes(anki):
+async def test_model_gets_a_one_line_summary_when_a_page_is_shown(anki, ui_host):
+    anki.notes_info.return_value = _notes((1, "Q1"), (2, "Q2"))
+    result = await open_card_review(note_ids=[1, 2, 3])
+
+    text = result.content[0].text
+    assert "2 notes" in text and "1 not found" in text
+    assert "submit" in text
+    assert "Q1" not in text  # the card text stays in structuredContent
+    assert result.structuredContent["page_supported"] is True
+
+
+async def test_model_gets_the_notes_when_support_was_not_announced(anki):
+    # Regression: the official reference host renders the page without
+    # announcing support, and Cowork announced support but drew nothing, so
+    # an unannounced host only *may* lack the page. The model must still be
+    # able to present the cards in chat from the text alone.
+    anki.notes_info.return_value = _notes((1, "Q1"))
+    result = await open_card_review(note_ids=[1])
+
+    text = result.content[0].text
+    assert "may not appear" in text
+    assert "ask" in text.lower()
+    assert "Q1" in text
+    assert result.structuredContent["page_supported"] is False
+    assert result.structuredContent["host"] == "unknown"
+
+
+async def test_missing_notes_are_reported(anki):
     anki.notes_info.return_value = [{}]  # AnkiConnect's shape for an unknown id
     result = await open_card_review(note_ids=[99])
-    assert result["notes"] == []
-    assert result["missing"] == [99]
+    assert result.structuredContent["notes"] == []
+    assert result.structuredContent["missing"] == [99]
 
 
-async def test_open_card_review_rejects_empty_input():
-    result = await open_card_review(note_ids=[])
-    assert result["error"].startswith("SYSTEM_ERROR")
+@pytest.mark.parametrize("note_ids", [[], list(range(51))])
+async def test_bad_input_is_a_flagged_system_error(note_ids):
+    result = await open_card_review(note_ids=note_ids)
+    assert result.isError is True
+    assert result.content[0].text.startswith("SYSTEM_ERROR")
 
 
-async def test_record_decisions_appends_jsonl(decisions_file):
+async def test_opening_a_review_is_logged(anki, ui_host, events):
+    anki.notes_info.return_value = _notes((1, "Q1"))
+    await open_card_review(note_ids=[1])
+    last = events()[-1]
+    assert last["event"] == "review_opened"
+    assert last["notes"] == 1 and last["page_supported"] is True
+    assert last["host"] == "claude-desktop"
+
+
+# --- The decision log ---
+
+
+async def test_record_decisions_appends_jsonl(decisions_file, events):
     out = await record_card_decisions(
         decisions=[
             {"note_id": 1, "decision": "approve"},
@@ -112,6 +209,7 @@ async def test_record_decisions_appends_jsonl(decisions_file):
     assert lines[1]["comment"] == "hint gives it away"
     assert all("recorded_at" in x for x in lines)
     assert "2 decisions" in out and "1 approve" in out and "1 reject" in out
+    assert events()[-1] == {**events()[-1], "event": "decisions_recorded", "count": 1}
 
 
 async def test_record_decisions_refuses_unknown_verdicts(decisions_file):
@@ -120,24 +218,20 @@ async def test_record_decisions_refuses_unknown_verdicts(decisions_file):
     assert not decisions_file.exists()
 
 
+def test_event_log_failure_never_breaks_a_tool(monkeypatch, tmp_path):
+    from mcp_ankiconnect.app_tools import log_ui_event
+
+    blocker = tmp_path / "a-file"
+    blocker.write_text("x")
+    monkeypatch.setenv("ANKI_DECISIONS_FILE", str(blocker / "decisions.jsonl"))
+    log_ui_event("page_fetched")  # parent is a file: must not raise
+
+
 # --- Does the connected app say it can display the page? ---
-
-from mcp.types import ClientCapabilities, Implementation, InitializeRequestParams  # noqa: E402
-
-from mcp_ankiconnect.app_tools import host_page_support  # noqa: E402
-
-
-def _params(capabilities: dict, name: str = "claude-desktop") -> InitializeRequestParams:
-    return InitializeRequestParams(
-        protocolVersion="2025-06-18",
-        capabilities=ClientCapabilities.model_validate(capabilities),
-        clientInfo=Implementation(name=name, version="1"),
-    )
 
 
 def test_host_that_advertises_mcp_apps_is_supported():
-    caps = {"extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": [APP_MIME_TYPE]}}}
-    assert host_page_support(_params(caps)) == (True, "claude-desktop")
+    assert host_page_support(_params(UI_CAPS)) == (True, "claude-desktop")
 
 
 @pytest.mark.parametrize(
@@ -156,14 +250,3 @@ def test_host_without_the_extension_is_not_supported(caps):
 def test_unknown_host_is_not_supported():
     # Called outside a client session (e.g. directly in tests).
     assert host_page_support(None) == (False, "unknown")
-
-
-async def test_open_card_review_reports_page_support(anki):
-    # Regression: the skill guessed "no page" from getting JSON back, but the
-    # model always gets JSON; only the host's capabilities say if it rendered.
-    anki.notes_info.return_value = [
-        {"noteId": 1, "modelName": "Basic", "tags": [], "fields": {"Front": {"value": "Q"}}}
-    ]
-    result = await open_card_review(note_ids=[1])
-    assert result["page_supported"] is False
-    assert result["host"] == "unknown"
