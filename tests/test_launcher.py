@@ -361,3 +361,20 @@ async def test_disabled_launch_error_reaches_tool_result(monkeypatch):
     assert result.startswith("SYSTEM_ERROR:")
     assert "closed" in result
     assert "ANKI_AUTO_LAUNCH" in result
+
+
+def test_with_notes_reaches_both_audiences_of_a_full_result():
+    # Regression: open_card_review returns a CallToolResult (summary text for
+    # the model, structuredContent for the page); a launch note must reach both.
+    from mcp.types import CallToolResult, TextContent
+
+    from mcp_ankiconnect.launcher import with_notes
+
+    result = CallToolResult(
+        content=[TextContent(type="text", text="Opened the review page.")],
+        structuredContent={"notes": []},
+    )
+    out = with_notes(result, ["NOTE: Anki was closed, so I opened it."])
+    assert out.content[0].text.startswith("NOTE: Anki was closed")
+    assert out.content[0].text.endswith("Opened the review page.")
+    assert out.structuredContent["note"] == "NOTE: Anki was closed, so I opened it."
