@@ -74,7 +74,11 @@ def test_mcpb_manifest_matches_package():
     manifest = json.loads((ROOT / "mcpb/manifest.json").read_text())
     package = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     assert manifest["version"] == package["version"]
-    assert manifest["server"]["type"] == "uv"
+    # Regression: Claude Code's bundle loader rejects type "uv" (MCPB 0.4):
+    # "Expected 'python' | 'node' | 'binary'". Type "python" with an
+    # mcp_config that runs uv keeps uv resolving the dependencies.
+    assert manifest["server"]["type"] == "python"
+    assert manifest["server"]["mcp_config"]["command"] == "uv"
 
 
 def test_committed_bundle_holds_the_current_source():

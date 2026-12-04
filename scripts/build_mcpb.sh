@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build bundle/ankiconnect.mcpb (MCPB manifest 0.4, server type "uv").
+# Build bundle/ankiconnect.mcpb (MCPB manifest 0.3, type "python", launched with uv).
 # Why: a .mcpb is how Claude documents local stdio MCP Apps; a plugin can point
 # its server at this file instead of a command. Run after any server change.
 set -euo pipefail
