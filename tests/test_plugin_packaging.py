@@ -46,11 +46,12 @@ async def test_card_writing_names_only_real_tools():
     assert named - tools == set()
 
 
-def test_mcp_json_launches_the_package_entry_point():
-    scripts = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]
-    server = json.loads((ROOT / ".mcp.json").read_text())["mcpServers"]["ankiconnect"]
-    assert server["args"][-1] in scripts
-    assert "${CLAUDE_PLUGIN_ROOT}" in server["args"]
+def test_plugin_serves_the_committed_bundle():
+    """Test branch: the plugin's server is the .mcpb bundle, not a command."""
+    plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+    assert plugin["mcpServers"] == "./bundle/ankiconnect.mcpb"
+    assert (ROOT / "bundle/ankiconnect.mcpb").is_file()
+    assert not (ROOT / ".mcp.json").exists()
 
 
 def test_plugin_version_matches_package():
@@ -66,7 +67,8 @@ def test_plugin_declares_no_user_settings():
     the plugin must ask for nothing; overrides go through the environment."""
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
     assert "userConfig" not in plugin
-    assert "user_config" not in (ROOT / ".mcp.json").read_text()
+    manifest = json.loads((ROOT / "mcpb/manifest.json").read_text())
+    assert "user_config" not in manifest
 
 
 def test_mcpb_manifest_matches_package():

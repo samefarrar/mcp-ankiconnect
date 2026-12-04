@@ -13,5 +13,6 @@
     "flashcards",
     "spaced-repetition",
     "mcp"
-  ]
+  ],
+  "mcpServers": "./bundle/ankiconnect.mcpb"
 }

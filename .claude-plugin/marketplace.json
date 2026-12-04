@@ -1,14 +1,21 @@
 {
-  "name": "mcp-ankiconnect",
-  "owner": { "name": "samefarrar" },
+  "name": "mcp-ankiconnect-mcpb",
+  "owner": {
+    "name": "samefarrar"
+  },
   "metadata": {
-    "description": "The ankiconnect plugin: an Anki MCP server with card-writing, card-judgement and redesign skills"
+    "description": "TEST BRANCH: ankiconnect served from a .mcpb bundle, plus apps-probe (the official ext-apps Node example) to compare plugin routes in Cowork"
   },
   "plugins": [
     {
       "name": "ankiconnect",
       "source": "./",
       "description": "Anki MCP server plus card-writing, card-judgement and due-card-redesign skills"
+    },
+    {
+      "name": "apps-probe",
+      "source": "./probe",
+      "description": "The official ext-apps basic-server-vanillajs example (npx, stdio), to test whether Cowork draws MCP Apps pages from plugin servers"
     }
   ]
 }

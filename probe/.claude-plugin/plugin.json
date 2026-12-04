@@ -1,0 +1,8 @@
+{
+  "name": "apps-probe",
+  "version": "0.1.0",
+  "description": "Runs the official ext-apps vanilla-JS example server over stdio, to check whether Cowork renders MCP Apps for plugin-provided servers.",
+  "author": {
+    "name": "samefarrar"
+  }
+}

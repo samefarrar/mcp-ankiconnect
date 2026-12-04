@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "apps-probe": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-basic-vanillajs@2.0.4",
+        "--stdio"
+      ]
+    }
+  }
+}
