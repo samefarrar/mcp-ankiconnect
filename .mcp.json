@@ -1,11 +1,8 @@
 {
   "mcpServers": {
     "ankiconnect": {
-      "command": "uv",
-      "args": [
-        "run", "--directory", "${CLAUDE_PLUGIN_ROOT}",
-        "--no-dev", "--frozen", "--quiet", "mcp-ankiconnect"
-      ]
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/node/dist/server.js"]
     }
   }
 }

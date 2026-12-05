@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Card review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap">
+<style>
+  /* Quiet neubrutalism: sharp corners, solid outlines, flat fills and a hard
+     offset shadow, but drawn in the host's own colours (MCP Apps theme
+     variables, with fallbacks) so the panel sits calmly inside Claude.
+     Colour is kept for meaning: soft red/green decisions, amber cloze gaps. */
+  :root {
+    --ink: var(--color-text-primary, #1f1f1d);
+    --muted: var(--color-text-secondary, #5c5b56);
+    --paper: var(--color-background-primary, #ffffff);
+    --surface: var(--color-background-secondary, #f6f5f1);
+    --accent: var(--color-text-info, #2f5fb3);
+    --edge: color-mix(in srgb, var(--ink) 78%, transparent);
+    --cast: color-mix(in srgb, var(--ink) 80%, transparent);
+    --bad-fill: var(--color-background-danger, #f8d9d3);
+    --good-fill: var(--color-background-success, #d6eedc);
+    --bad-line: var(--color-text-danger, #b3392a);
+    --good-line: var(--color-text-success, #1f7a46);
+    --gap: #fbe8a6;
+    --gap-line: #c9971a;
+    --body-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+    --display: "Space Grotesk", var(--body-font);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: var(--color-text-primary, #ecebe7);
+      --muted: var(--color-text-secondary, #b2b0aa);
+      --paper: var(--color-background-primary, #1d1d1c);
+      --surface: var(--color-background-secondary, #262624);
+      --accent: var(--color-text-info, #8fb0ef);
+      --edge: color-mix(in srgb, var(--ink) 45%, transparent);
+      --cast: color-mix(in srgb, var(--ink) 28%, transparent);
+      --bad-fill: var(--color-background-danger, #4a2722);
+      --good-fill: var(--color-background-success, #233d2b);
+      --gap: #4d4015;
+      --gap-line: #d7a93a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: var(--color-text-primary, #ecebe7);
+    --muted: var(--color-text-secondary, #b2b0aa);
+    --paper: var(--color-background-primary, #1d1d1c);
+    --surface: var(--color-background-secondary, #262624);
+    --accent: var(--color-text-info, #8fb0ef);
+    --edge: color-mix(in srgb, var(--ink) 45%, transparent);
+    --cast: color-mix(in srgb, var(--ink) 28%, transparent);
+    --bad-fill: var(--color-background-danger, #4a2722);
+    --good-fill: var(--color-background-success, #233d2b);
+    --gap: #4d4015;
+    --gap-line: #d7a93a;
+  }
+
+  * { box-sizing: border-box; }
+  /* Regression: footer { display: flex } beat [hidden], so the sent state still
+     showed Send and the arrows. */
+  [hidden] { display: none !important; }
+  html, body { background: transparent; margin: 0; }
+  body { padding: 2px 8px 8px 2px; font: 14px/1.42 var(--body-font); color: var(--ink); }
+  button, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .panel { background: var(--paper); border: 2px solid var(--edge); box-shadow: 4px 4px 0 var(--cast); }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+           flex-wrap: wrap; padding: 8px 12px; background: var(--surface);
+           border-bottom: 2px solid var(--edge); }
+  h1 { margin: 0; font: 700 16px/1.2 var(--display); letter-spacing: -0.01em; }
+  h1 .stage { font-weight: 400; color: var(--muted); }
+
+  #banner { margin: 10px 12px 0; padding: 7px 10px; background: var(--surface);
+            border: 1.5px solid var(--edge); font-size: 13px; }
+
+  /* Progress squares, tinted by decision; click to jump. */
+  #dots { display: flex; flex-wrap: wrap; gap: 5px; }
+  #dots button { width: 24px; height: 24px; padding: 0; border: 1.5px solid var(--edge);
+                 background: var(--paper); font: 700 11px var(--display); color: var(--muted); }
+  #dots button[aria-current="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  #dots button[data-d="bad"], #dots button[data-d="rework"] { background: var(--bad-fill); border-color: var(--bad-line); color: var(--ink); }
+  #dots button[data-d="ok"], #dots button[data-d="approve"] { background: var(--good-fill); border-color: var(--good-line); color: var(--ink); }
+  #dots button[data-d="skip"] { border-style: dashed; }
+  #dots button[aria-current="true"][data-d] { outline: 2px solid var(--ink); outline-offset: 1px; color: var(--ink); }
+
+  main { padding: 10px 12px 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px;
+          font-size: 12px; color: var(--muted); }
+  .tag { padding: 0 6px; border: 1.5px solid var(--edge); font-size: 11px; font-weight: 600;
+         text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
+  .field { margin: 4px 0; }
+  .field .label { display: block; font-size: 11px; font-weight: 600; letter-spacing: .06em;
+                  text-transform: uppercase; color: var(--muted); }
+  .field .text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+  .field .text.clamped { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical;
+                         overflow: hidden; }
+  .field.secondary .text.clamped { -webkit-line-clamp: 2; }
+  .more { border: 0; background: none; padding: 2px 0; font-size: 13px; font-weight: 600;
+          color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Cloze gaps: a soft amber block with a firm underline. */
+  .cloze { background: var(--gap); border-bottom: 2px solid var(--gap-line); padding: 0 3px; font-weight: 600; }
+  .cloze sup { font-size: 10px; margin-right: 2px; color: var(--muted); }
+  .hint { font-size: 11px; font-weight: 400; font-style: italic; margin-left: 4px; color: var(--muted); }
+
+  .context { margin-top: 8px; padding: 6px 10px; background: var(--surface);
+             border-left: 3px solid var(--accent); font-size: 13px; white-space: pre-wrap;
+             overflow-wrap: anywhere; }
+  .context .label { font-weight: 700; color: var(--accent); margin-right: 6px; }
+
+  /* Buttons: 44px targets; lift on hover, press into the shadow when chosen. */
+  .choices { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
+  .choice, .nav, #send { min-height: 44px; border: 2px solid var(--edge); border-radius: 0;
+                         box-shadow: 3px 3px 0 var(--cast);
+                         transition: transform 90ms ease, box-shadow 90ms ease; }
+  .choice { padding: 0 14px; background: var(--paper); font: 600 14px var(--display); }
+  .choice kbd { font: 600 10px var(--body-font); margin-left: 6px; padding: 0 3px;
+                border: 1px solid var(--muted); color: var(--muted); }
+  .choice:hover:not([aria-pressed="true"]), .nav:hover:not(:disabled), #send:hover:not(:disabled) {
+    transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--cast); }
+  .choice:active, .nav:active:not(:disabled), #send:active:not(:disabled), .choice[aria-pressed="true"] {
+    transform: translate(3px, 3px); box-shadow: 0 0 0 var(--cast); }
+  .choice[data-tone="bad"][aria-pressed="true"] { background: var(--bad-fill); }
+  .choice[data-tone="good"][aria-pressed="true"] { background: var(--good-fill); }
+  .choice[data-tone="skip"][aria-pressed="true"] { background: var(--surface); border-style: dashed; }
+
+  textarea { display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 9px 10px;
+             resize: vertical; background: var(--paper); border: 1.5px solid var(--edge); border-radius: 0; }
+  textarea::placeholder { color: var(--muted); }
+
+  footer { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px;
+           border-top: 2px solid var(--edge); background: var(--surface); }
+  .nav { min-width: 44px; padding: 0 12px; background: var(--paper); font-size: 17px; }
+  #status { font-size: 13px; color: var(--muted); }
+  #send { margin-left: auto; padding: 0 16px; background: var(--ink); color: var(--paper);
+          border-color: var(--ink); font: 700 14px var(--display); }
+  button:disabled, #send:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; }
+
+  .done { text-align: center; padding: 22px 12px; }
+  .done .tick { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px;
+                background: var(--good-fill); border: 2px solid var(--edge);
+                box-shadow: 3px 3px 0 var(--cast); font-size: 22px; font-weight: 700; }
+  .done strong { display: block; font: 700 18px/1.2 var(--display); }
+  .done p { margin: 4px 0 0; color: var(--muted); }
+  .loading { margin: 10px 12px 12px; color: var(--muted); }
+  .skeleton { height: 140px; margin: 0; background: var(--surface); border: 1.5px dashed var(--edge); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .choice, .nav, #send { transition: none; }
+    .choice:hover, .nav:hover, #send:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="panel">
+<header>
+  <h1>Card review <span class="stage" id="stage"></span></h1>
+  <nav id="dots" aria-label="Cards"></nav>
+</header>
+<p id="banner" hidden></p>
+<main id="view"><div class="skeleton" aria-hidden="true"></div></main>
+<p id="loading" class="loading">Loading cards…</p>
+<footer id="footer" hidden>
+  <button class="nav" id="prev" type="button" aria-label="Previous card">←</button>
+  <button class="nav" id="next" type="button" aria-label="Next card">→</button>
+  <span id="status" aria-live="polite">Loading cards…</span>
+  <button id="send" type="button" disabled>Send decisions</button>
+</footer>
+</div>
+<script>
+"use strict";
+// Minimal MCP Apps view (spec 2026-01-26), written without the SDK so the
+// page needs no external scripts. JSON-RPC over postMessage to the host.
+const PROTOCOL_VERSION = "2026-01-26";
+
+// Per-stage vocabulary. The recorded words are distinct across stages so a
+// decision can never mean "keep" at one stage and "redo" at the other.
+const STAGES = {
+  triage: { title: "· triage", context: "Why it was flagged", choices: [
+    { word: "bad", label: "Redesign", tone: "bad" },
+    { word: "ok", label: "Keep", tone: "good" },
+    { word: "skip", label: "Skip", tone: "skip" } ] },
+  approval: { title: "· approve redesigns", context: "Proposed redesign", choices: [
+    { word: "approve", label: "Apply", tone: "good" },
+    { word: "rework", label: "Rework", tone: "bad" },
+    { word: "skip", label: "Skip", tone: "skip" } ] },
+};
+
+const pending = new Map();
+let nextId = 1;
+let initialized = false;
+let notes = [];
+let missing = 0;
+let stage = STAGES.triage;
+let current = 0;
+let sent = false;
+const decisions = new Map(); // noteId -> {decision, comment}
+
+// ---- Transport ----------------------------------------------------------
+function send(msg) { window.parent.postMessage({ jsonrpc: "2.0", ...msg }, "*"); }
+function request(method, params) {
+  const id = nextId++;
+  send({ id, method, params });
+  return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+}
+function notify(method, params) { send({ method, params }); }
+
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+  const msg = event.data;
+  if (!msg || msg.jsonrpc !== "2.0") return;
+  if (msg.id !== undefined && pending.has(msg.id)) {
+    const { resolve, reject } = pending.get(msg.id);
+    pending.delete(msg.id);
+    msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
+  } else if (msg.method === "ui/notifications/tool-result") {
+    load(payloadOf(msg.params));
+  } else if (msg.method === "ui/notifications/host-context-changed") {
+    applyHostContext(msg.params);
+  } else if (msg.method === "ui/notifications/tool-cancelled") {
+    setStatus("The review was cancelled.");
+  } else if (msg.id !== undefined && msg.method) {
+    // Requests we don't implement (e.g. ui/resource-teardown): answer politely.
+    send({ id: msg.id, result: {} });
+  }
+});
+
+function payloadOf(result) {
+  if (result && result.isError) {
+    const text = (result.content || []).map((c) => c.text || "").join(" ");
+    return { error: text || "The review could not be opened." };
+  }
+  if (result && result.structuredContent) return result.structuredContent;
+  const text = (result && result.content || []).find((c) => c.type === "text");
+  try { return JSON.parse(text.text); } catch { return { notes: [], missing: [] }; }
+}
+
+// ---- Building blocks (text only: card content is data, never markup) -----
+function el(tag, attrs = {}, text) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// Fields keep light HTML (<b>, <br>). Parse into an inert document (no
+// scripts run, no images load) and keep only the text.
+function plainText(html) {
+  const doc = new DOMParser().parseFromString(
+    String(html).replace(/<br\s*\/?>/gi, "\n"), "text/html");
+  return doc.body.textContent;
+}
+
+// Draw {{cN::answer::hint}} as a highlighted gap; everything else as text.
+function richText(raw) {
+  const out = el("span", { class: "text" });
+  const text = plainText(raw);
+  const re = /\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}/g;
+  let last = 0;
+  for (let m; (m = re.exec(text)); ) {
+    out.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const gap = el("span", { class: "cloze" });
+    gap.appendChild(el("sup", {}, `c${m[1]}`));
+    gap.appendChild(document.createTextNode(m[2]));
+    if (m[3]) gap.appendChild(el("span", { class: "hint" }, m[3]));
+    out.appendChild(gap);
+    last = re.lastIndex;
+  }
+  out.appendChild(document.createTextNode(text.slice(last)));
+  return out;
+}
+
+// Long fields clamp to five lines with a toggle: the page stays near the
+// 500px inline budget without a nested scroll container.
+function clampable(textNode) {
+  const wrap = el("div");
+  wrap.appendChild(textNode);
+  requestAnimationFrame(() => {
+    textNode.classList.add("clamped");
+    if (textNode.scrollHeight <= textNode.clientHeight + 2) {
+      textNode.classList.remove("clamped");
+      return;
+    }
+    const more = el("button", { class: "more", type: "button" }, "Show more");
+    more.addEventListener("click", () => {
+      const closed = textNode.classList.toggle("clamped");
+      more.textContent = closed ? "Show more" : "Show less";
+    });
+    wrap.appendChild(more);
+  });
+  return wrap;
+}
+
+// ---- Rendering ----------------------------------------------------------
+function load(payload) {
+  document.getElementById("loading").hidden = true;
+  if (payload.error) { showMessage("Couldn't open the review", payload.error); return; }
+  notes = payload.notes || [];
+  missing = (payload.missing || []).length;
+  stage = STAGES[payload.stage] || STAGES.triage;
+  document.getElementById("stage").textContent = stage.title;
+  const banner = document.getElementById("banner");
+  banner.textContent = payload.note || "";
+  banner.hidden = !payload.note;
+  current = 0;
+  if (!notes.length) {
+    showMessage("No cards to review", "None of the requested notes were found.");
+    return;
+  }
+  document.getElementById("footer").hidden = false;
+  render();
+}
+
+function render() {
+  renderDots();
+  const note = notes[current];
+  const card = el("article", { class: "card",
+                               "aria-label": `Card ${current + 1} of ${notes.length}` });
+  const meta = el("div", { class: "meta" });
+  meta.appendChild(el("span", {}, `${current + 1} / ${notes.length} · ${note.modelName}`));
+  for (const tag of (note.tags || []).slice(0, 4)) meta.appendChild(el("span", { class: "tag" }, tag));
+  card.appendChild(meta);
+
+  for (const [name, value] of Object.entries(note.fields || {})) {
+    // Front, Back and Text are what the learner recalls; Extra, Explanation
+    // and Source aid understanding, so they clamp shorter.
+    const primary = ["Front", "Back", "Text"].includes(name);
+    const field = el("div", { class: primary ? "field" : "field secondary" });
+    field.appendChild(el("span", { class: "label" }, name));
+    field.appendChild(clampable(richText(value)));
+    card.appendChild(field);
+  }
+  if (note.context) {
+    const ctx = el("div", { class: "context" });
+    ctx.appendChild(el("span", { class: "label" }, stage.context));
+    ctx.appendChild(document.createTextNode(note.context));
+    card.appendChild(ctx);
+  }
+
+  const chosen = decisions.get(note.noteId);
+  const choices = el("div", { class: "choices", role: "group", "aria-label": "Decision" });
+  stage.choices.forEach((c, i) => {
+    const b = el("button", { class: "choice", type: "button", "data-tone": c.tone,
+                             "aria-pressed": String(!!chosen && chosen.decision === c.word) });
+    b.appendChild(document.createTextNode(c.label));
+    b.appendChild(el("kbd", {}, String(i + 1)));
+    b.addEventListener("click", () => choose(c.word));
+    choices.appendChild(b);
+  });
+  card.appendChild(choices);
+
+  const comment = el("textarea", { placeholder: "Comment (optional), e.g. “hint gives it away”",
+                                   rows: "1", "aria-label": "Comment" });
+  comment.value = (chosen && chosen.comment) || "";
+  comment.addEventListener("input", () => {
+    const d = decisions.get(note.noteId) || { decision: null, comment: "" };
+    d.comment = comment.value;
+    decisions.set(note.noteId, d);
+  });
+  card.appendChild(comment);
+
+  document.getElementById("view").replaceChildren(card);
+  document.getElementById("prev").disabled = current === 0;
+  document.getElementById("next").disabled = current === notes.length - 1;
+  refresh();
+}
+
+function renderDots() {
+  const dots = document.getElementById("dots");
+  dots.replaceChildren();
+  notes.forEach((note, i) => {
+    const d = decisions.get(note.noteId);
+    const b = el("button", { type: "button", "aria-label": `Card ${i + 1}`,
+                             "aria-current": String(i === current) }, String(i + 1));
+    if (d && d.decision) b.dataset.d = d.decision;
+    b.addEventListener("click", () => go(i));
+    dots.appendChild(b);
+  });
+}
+
+function decided(note) { const d = decisions.get(note.noteId); return !!(d && d.decision); }
+function go(i) { current = Math.max(0, Math.min(notes.length - 1, i)); render(); }
+
+function choose(word) {
+  const note = notes[current];
+  const prior = decisions.get(note.noteId);
+  decisions.set(note.noteId, { decision: word, comment: (prior && prior.comment) || "" });
+  const nextUndecided = notes.findIndex((n, i) => i > current && !decided(n));
+  if (nextUndecided !== -1) go(nextUndecided); else render();
+}
+
+function refresh() {
+  const done = notes.filter(decided).length;
+  const gone = missing ? ` · ${missing} not found` : "";
+  setStatus(`${done} of ${notes.length} decided${gone}`);
+  const button = document.getElementById("send");
+  button.disabled = done === 0 || sent;
+  button.textContent = done === notes.length
+    ? `Send ${done} decision${done === 1 ? "" : "s"}` : `Send ${done} of ${notes.length}`;
+}
+function setStatus(text) { document.getElementById("status").textContent = text; }
+
+function showMessage(title, detail, ok) {
+  const box = el("div", { class: "done" });
+  if (ok) box.appendChild(el("div", { class: "tick", "aria-hidden": "true" }, "✓"));
+  box.appendChild(el("strong", {}, title));
+  if (detail) box.appendChild(el("p", {}, detail));
+  document.getElementById("view").replaceChildren(box);
+  document.getElementById("dots").replaceChildren();
+}
+
+// ---- Submitting -----------------------------------------------------------
+async function submit() {
+  const button = document.getElementById("send");
+  button.disabled = true;
+  const list = notes.filter(decided).map((n) => {
+    const d = decisions.get(n.noteId);
+    return d.comment ? { note_id: n.noteId, decision: d.decision, comment: d.comment }
+                     : { note_id: n.noteId, decision: d.decision };
+  });
+  try {
+    await request("tools/call",
+      { name: "record_card_decisions", arguments: { decisions: list } });
+    const lines = list.map((d) =>
+      `${d.note_id}: ${d.decision}${d.comment ? ` (${d.comment})` : ""}`);
+    // content is an array of blocks (the SDK schema; the spec's example shows
+    // a single object, which the official host rejects).
+    await request("ui/message", { role: "user", content: [{ type: "text",
+      text: `I reviewed ${list.length} cards on the review page:\n${lines.join("\n")}` }] });
+    sent = true;
+    document.getElementById("footer").hidden = true;
+    showMessage(`Sent ${list.length} decision${list.length === 1 ? "" : "s"}`,
+                "Claude will carry on in the chat.", true);
+    setStatus("Sent");
+  } catch (err) {
+    setStatus(`Could not send: ${err.message}`);
+    button.disabled = false;
+  }
+}
+
+document.getElementById("send").addEventListener("click", submit);
+document.getElementById("prev").addEventListener("click", () => go(current - 1));
+document.getElementById("next").addEventListener("click", () => go(current + 1));
+document.addEventListener("keydown", (e) => {
+  if (!notes.length || sent || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "ArrowLeft") go(current - 1);
+  else if (e.key === "ArrowRight") go(current + 1);
+  else if (["1", "2", "3"].includes(e.key)) choose(stage.choices[Number(e.key) - 1].word);
+});
+
+// ---- Host context and sizing --------------------------------------------
+// Report size only once initialized (hosts may ignore earlier messages), then
+// on every change, so the frame never sticks at height 0.
+let lastHeight = -1;
+function reportSize() {
+  if (!initialized) return;
+  const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  if (height === lastHeight) return;
+  lastHeight = height;
+  notify("ui/notifications/size-changed", { height });
+}
+new ResizeObserver(reportSize).observe(document.documentElement);
+
+function applyHostContext(ctx) {
+  if (!ctx) return;
+  const root = document.documentElement;
+  if (ctx.theme === "light" || ctx.theme === "dark") {
+    root.dataset.theme = ctx.theme;
+    root.style.colorScheme = ctx.theme;
+  }
+  const styles = ctx.styles || {};
+  for (const [name, value] of Object.entries(styles.variables || {})) {
+    if (name.startsWith("--") && typeof value === "string") root.style.setProperty(name, value);
+  }
+  if (styles.css && typeof styles.css.fonts === "string" && !document.getElementById("host-fonts")) {
+    const fonts = el("style", { id: "host-fonts" });
+    fonts.textContent = styles.css.fonts;
+    document.head.appendChild(fonts);
+  }
+  // Safe-area insets: space the host keeps clear (notches, the composer).
+  const inset = ctx.safeAreaInsets;
+  if (inset) {
+    const side = (n, base) => `${base + (Number(n) || 0)}px`;
+    document.body.style.padding = `${side(inset.top, 2)} ${side(inset.right, 8)} ` +
+      `${side(inset.bottom, 8)} ${side(inset.left, 2)}`;
+  }
+  const box = ctx.containerDimensions;
+  if (box) {
+    if ("height" in box) root.style.height = "100vh";
+    else if (box.maxHeight) root.style.maxHeight = `${box.maxHeight}px`;
+    if ("width" in box) root.style.width = "100vw";
+    else if (box.maxWidth) root.style.maxWidth = `${box.maxWidth}px`;
+  }
+}
+
+(async () => {
+  const init = await request("ui/initialize", {
+    appCapabilities: { availableDisplayModes: ["inline"] },
+    appInfo: { name: "ankiconnect-card-review", version: "0.3.0" },
+    protocolVersion: PROTOCOL_VERSION,
+  });
+  applyHostContext(init && init.hostContext);
+  notify("ui/notifications/initialized", {});
+  initialized = true;
+  reportSize();
+})();
+</script>
+</body>
+</html>

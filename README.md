@@ -3,7 +3,7 @@
 This gives Claude access to your Anki collection. It can make cards from your notes, lectures
 and question banks, edit the cards you already have, tell you what you keep getting wrong, and
 clean up a deck you inherited from someone else. It works through the AnkiConnect add-on, on your
-real collection, and asks before it changes anything.
+real collection, and can ask before it changes anything (or, run things for you!).
 
 ## What you can ask
 
@@ -15,9 +15,9 @@ real collection, and asks before it changes anything.
 - "Let's go through today's reviews."
 - "Tag everything about AKI with Renal and move it into my Finals deck."
 
-Claude looks at a few of your existing cards first, so new ones match your note types and style.
-Before adding a cloze, it reads the card from the hidden side to check nothing left visible gives
-the answer away.
+Claude looks at your existing cards first (you can point out or green flag good ones!), so new ones
+match your note types and style. The default rules were built on supermemo's 20 rules of memory,
+various flashcard guidelines, and 20,000+ reviews of my personal deck.
 
 ![Claude turning three missed mock questions into cards and adding them after a yes](docs/images/chat-writing-cards.png)
 
@@ -25,8 +25,6 @@ It can also read your review history, so it can see where your gaps are as well 
 you fail.
 
 ![Claude grouping the cards you fail most by tag](docs/images/chat-struggling-subjects.png)
-
-Both conversations use a made-up demo deck.
 
 ## Fixing bad cards
 
@@ -41,7 +39,7 @@ Claude then redesigns the ones you marked, and the same page comes back with eac
 Apply, Rework or Skip. Applied redesigns take over the original card's scheduling, so a card you
 had nearly learnt does not start again from zero. The rules Claude judges cards by were distilled
 from thousands of real approve and reject verdicts, and you can add your own on top (see
-[Personal overlays](#personal-overlays)).
+[Your own rules](#your-own-rules)).
 
 ![A proposed redesign waiting for approval, in dark mode](docs/images/review-approval-dark.png)
 
@@ -60,8 +58,48 @@ Anki Image Occlusion note with a card per label.
 
 From this diagram it made sixteen cards (the twelve cranial nerves, the optic chiasm, midbrain, pons
 and medulla), removed labels like the choroid plexus and the intermediate nerve, and kept the
-cerebellum and spinal cord as landmarks. Image occlusion needs the Node version of the server
-(`bundle/ankiconnect-node.mcpb`) and Anki 23.10 or later.
+cerebellum and spinal cord as landmarks. Image occlusion needs Anki 23.10 or later.
+
+## Your own rules
+
+The skills that come with this are generic on purpose. To add your own (a default deck, your note
+types and tags, what your flags mean, or rules like "no more than three items in a list"), you
+write a small plugin of your own, called an overlay, that sits on top of them. Where the two
+disagree, your overlay wins.
+
+The easiest way is to ask Claude Code to write it for you:
+
+![Asking Claude to write a personal overlay](docs/images/chat-overlay-prompt.png)
+
+It makes a folder like this:
+
+```
+my-anki/
+  .claude-plugin/
+    plugin.json        depends on "ankiconnect-skills@mcp-ankiconnect"
+    marketplace.json   lists my-anki, and allows dependencies on "mcp-ankiconnect"
+  skills/my-card-judgement/SKILL.md
+```
+
+The skill itself can be a few lines:
+
+```markdown
+---
+name: my-card-judgement
+description: "My own card rules. Load it with card-judgement whenever you draft, redesign or judge my Anki cards."
+---
+- A list on the back of a card has at most three items. Split a longer one into separate cards.
+```
+
+Install it like any other plugin. In Claude Code:
+
+```
+/plugin marketplace add ./my-anki
+/plugin install my-anki@my-anki
+```
+
+For the Claude app, put the folder on GitHub and add that repository as a marketplace instead. Each
+time Claude gets a card wrong for you, tell it to add the rule to your overlay.
 
 ## What it changes
 
@@ -74,21 +112,16 @@ closed when Claude needs it, the server opens it in the background.
 You need the Claude desktop app and Anki on the same computer.
 
 1. In Anki, go to Tools > Add-ons > Get Add-ons, enter `2055492159` (AnkiConnect) and restart Anki.
-2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the server. On
-   a Mac, paste this into Terminal:
-   ```bash
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   ```
-3. Download
+2. Download
    [`ankiconnect.mcpb`](https://github.com/samefarrar/mcp-ankiconnect/raw/master/bundle/ankiconnect.mcpb)
    and open it with Claude, which installs it as an extension.
-4. Add the skills, which teach Claude how to write and judge cards: add the marketplace
+3. Add the skills, which teach Claude how to write and judge cards: add the marketplace
    `samefarrar/mcp-ankiconnect` and install `ankiconnect-skills`. With Claude Code, that's:
    ```
    /plugin marketplace add samefarrar/mcp-ankiconnect
    /plugin install ankiconnect-skills@mcp-ankiconnect
    ```
-5. Quit Claude completely and open it again. Then ask it what's due today.
+4. Quit Claude completely and open it again. Then ask it what's due today.
 
 On a Mac, if Claude seems slow to reach Anki, see the AppSleep fix under
 [Prerequisites](#prerequisites).
@@ -202,19 +235,11 @@ out is never launched again. If AnkiConnect does not answer in time, Anki is
 usually waiting at the profile picker or the add-on is missing, and the server
 will not try again for 60 s.
 
-### Personal overlays
-
-The skills are generic on purpose. To teach them your own
-conventions (default deck, note types, tags, flag meanings) and your own
-verdicts, write a small plugin of your own that depends on `ankiconnect` (or
-`ankiconnect-skills`) and adds skills such as `my-card-judgement`. The generic skills defer to a loaded
-personal skill wherever the two conflict.
-
 ### Claude Code plugin
 
 This repository is also a Claude Code plugin, `ankiconnect`, and its own
-marketplace. Installing it gives you the MCP server (run from the plugin's own
-copy with `uv`, so tools and skills always match) plus three skills:
+marketplace. Installing it gives you the MCP server (the committed Node build
+in `node/dist`, so tools and skills always match) plus three skills:
 
 - `card-writing`: note types, cloze engineering, the approve-then-add workflow
   and the review cycle.
@@ -229,8 +254,7 @@ copy with `uv`, so tools and skills always match) plus three skills:
 /plugin install ankiconnect@mcp-ankiconnect
 ```
 
-You need [uv](https://docs.astral.sh/uv/) on your `PATH`, and Anki running with
-AnkiConnect. The plugin asks for no settings: the server reads AnkiConnect's
+You need Node 18 or later on your `PATH`, and Anki running with AnkiConnect. The plugin asks for no settings: the server reads AnkiConnect's
 port from the add-on's own settings, and opens Anki in the background when a
 tool needs it. To override either, set `ANKI_CONNECT_URL` or
 `ANKI_AUTO_LAUNCH=false` in the environment Claude runs in.
@@ -242,40 +266,35 @@ tool needs it. To override either, set `ANKI_CONNECT_URL` or
    - Enter code: `2055492159`
    - Restart Anki
 
-2. Add the server to your client's config. For Claude Desktop:
-
-   On MacOS: `~/Library/Application\ Support/Claude/claude_desktop_config.json`
-   On Windows: `%APPDATA%/Claude/claude_desktop_config.json`
-
-   Add this configuration:
+2. Clone this repository and point your client at the committed Node build:
    ```json
    {
      "mcpServers": {
-       "mcp-ankiconnect": {
-         "command": "uv",
-         "args": ["run", "--with", "mcp-ankiconnect", "mcp-ankiconnect"]
+       "ankiconnect": {
+         "command": "node",
+         "args": ["/path/to/mcp-ankiconnect/node/dist/server.js"]
        }
      }
    }
    ```
+   The original Python server still runs with
+   `uv run --with mcp-ankiconnect mcp-ankiconnect`, but it lacks the image occlusion tools.
 
 3. Restart Anki and the client.
 
 #### Debugging
 
-Since MCP servers run over stdio, debugging can be challenging. For the best debugging
-experience, we strongly recommend using the [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
-First, clone the repository and install the dependencies:
+The server lives in `node/` (TypeScript, see `node/README.md`). Build and test it with:
 
 ```bash
-git clone https://github.com/samefarrar/mcp-ankiconnect.git
-cd mcp-ankiconnect
-uv sync
+cd node && npm install && npm test
+../scripts/build_mcpb.sh   # rebuilds node/dist and bundle/ankiconnect.mcpb
 ```
-You can launch the MCP Inspector via the mcp CLI:
+
+`node/dist` is committed because the plugin runs it straight from the repo, and a test fails if it
+is stale. To poke at the tools by hand, use the
+[MCP Inspector](https://github.com/modelcontextprotocol/inspector):
 
 ```bash
-uv run mcp dev mcp_ankiconnect/server.py
+npx @modelcontextprotocol/inspector node node/dist/server.js
 ```
-
-Upon launching, the Inspector will display a URL you can access in your browser to begin debugging.

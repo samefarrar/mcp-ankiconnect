@@ -13,3 +13,6 @@ wheels/
 
 # DS Store
 .DS_Store
+
+# The plugin runs the committed Node build.
+!node/dist/

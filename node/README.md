@@ -61,12 +61,13 @@ npm start                # stdio server
 ## Desktop Extension
 
 ```sh
-./scripts/build_mcpb.sh  # -> ../bundle/ankiconnect-node.mcpb
+../scripts/build_mcpb.sh  # -> node/dist and ../bundle/ankiconnect.mcpb
 ```
 
-The bundle holds only `dist/`, `mcpb/manifest.json` and the icon. The manifest
-shares its name and metadata with the Python bundle's (`../mcpb/`), and its
-`version` must equal `pyproject.toml`'s (tested).
+The bundle holds only `dist/`, `../mcpb/manifest.json` and the icon. The
+manifest's `version` must equal `pyproject.toml`'s and `package.json`'s (tested).
+`dist/` is committed, because the Claude Code plugin runs `dist/server.js`
+straight from the repo; `dist/source-hash.txt` lets a test catch a stale build.
 
 ## Checking parity by hand
 

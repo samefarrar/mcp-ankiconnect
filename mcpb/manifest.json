@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "ankiconnect",
   "display_name": "Anki (AnkiConnect)",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "description": "Review, write, search and redesign Anki cards through the AnkiConnect add-on, with an in-chat card review page.",
   "author": {
     "name": "samefarrar",
@@ -15,15 +15,12 @@
   "homepage": "https://github.com/samefarrar/mcp-ankiconnect",
   "icon": "icon.png",
   "server": {
-    "type": "python",
-    "entry_point": "server.py",
+    "type": "node",
+    "entry_point": "dist/server.js",
     "mcp_config": {
-      "command": "uv",
+      "command": "node",
       "args": [
-        "run",
-        "--directory",
-        "${__dirname}",
-        "server.py"
+        "${__dirname}/dist/server.js"
       ]
     }
   },
@@ -34,7 +31,7 @@
       "win32"
     ],
     "runtimes": {
-      "python": ">=3.11"
+      "node": ">=18"
     }
   },
   "keywords": [

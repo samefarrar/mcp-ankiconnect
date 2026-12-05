@@ -1,6 +1,6 @@
 {
   "name": "ankiconnect-skills",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "description": "The ankiconnect skills (card-writing, card-judgement, due-card-redesign) without a server, for the Claude app. Install the Anki (AnkiConnect) Desktop Extension from bundle/ankiconnect.mcpb for the tools and the review page.",
   "author": {
     "name": "samefarrar"

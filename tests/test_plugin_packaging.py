@@ -54,17 +54,42 @@ async def test_card_writing_names_only_real_tools():
     assert named - tools == set()
 
 
-def test_mcp_json_launches_the_package_entry_point():
-    scripts = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]
+def test_mcp_json_runs_the_committed_node_build():
+    """The plugin runs the Node server straight from the repo, so the build
+    it names must be committed (node/dist is not ignored)."""
     server = json.loads((ROOT / ".mcp.json").read_text())["mcpServers"]["ankiconnect"]
-    assert server["args"][-1] in scripts
-    assert "${CLAUDE_PLUGIN_ROOT}" in server["args"]
+    assert server["command"] == "node"
+    assert server["args"] == ["${CLAUDE_PLUGIN_ROOT}/node/dist/server.js"]
+    assert (ROOT / "node/dist/server.js").is_file()
+
+
+def _node_source_hash() -> str:
+    """Mirror of sourceHash() in node/scripts/build.mjs."""
+    import hashlib
+
+    node = ROOT / "node"
+    files = [p.relative_to(node).as_posix() for p in (node / "src").rglob("*") if p.is_file()]
+    files += ["package-lock.json", "../mcp_ankiconnect/ui/card_review.html"]
+    digest = hashlib.sha256()
+    for rel in sorted(files):
+        digest.update(rel.encode() + b"\0")
+        digest.update((node / rel).read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def test_committed_node_build_is_fresh():
+    """Regression guard: a stale node/dist ships old server code to every
+    plugin user. Rebuild with scripts/build_mcpb.sh after changing node/src."""
+    stamped = (ROOT / "node/dist/source-hash.txt").read_text().strip()
+    assert stamped == _node_source_hash(), "node/dist is stale: run scripts/build_mcpb.sh"
 
 
 def test_plugin_version_matches_package():
     package = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
-    assert plugin["version"] == package["version"]
+    node = json.loads((ROOT / "node/package.json").read_text())
+    assert plugin["version"] == package["version"] == node["version"]
 
 
 def test_plugin_declares_no_user_settings():
@@ -78,29 +103,25 @@ def test_plugin_declares_no_user_settings():
 
 
 def test_mcpb_manifest_matches_package():
-    """The .mcpb bundle is built from this package; its version must match."""
+    """The .mcpb bundle is the Node server; its version must match."""
     manifest = json.loads((ROOT / "mcpb/manifest.json").read_text())
     package = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     assert manifest["version"] == package["version"]
-    # Regression: Claude Code's bundle loader rejects type "uv" (MCPB 0.4):
-    # "Expected 'python' | 'node' | 'binary'". Type "python" with an
-    # mcp_config that runs uv keeps uv resolving the dependencies.
-    assert manifest["server"]["type"] == "python"
-    assert manifest["server"]["mcp_config"]["command"] == "uv"
+    # Type "node": the Claude desktop app ships Node, so users install nothing.
+    assert manifest["server"]["type"] == "node"
+    assert manifest["server"]["mcp_config"]["command"] == "node"
 
 
-def test_committed_bundle_holds_the_current_source():
+def test_committed_bundle_holds_the_current_build():
     """Regression guard: a stale bundle ships old server code. Rebuild with
-    scripts/build_mcpb.sh after changing anything under mcp_ankiconnect/."""
+    scripts/build_mcpb.sh after changing node/src."""
     import zipfile
 
     with zipfile.ZipFile(ROOT / "bundle/ankiconnect.mcpb") as bundle:
-        names = set(bundle.namelist())
-        for path in (ROOT / "mcp_ankiconnect").rglob("*"):
-            if path.is_file() and "__pycache__" not in path.parts:
-                rel = path.relative_to(ROOT).as_posix()
-                assert rel in names, f"{rel} missing from bundle"
-                assert bundle.read(rel) == path.read_bytes(), f"{rel} is stale"
+        for rel in ("server.js", "ui/card_review.html"):
+            assert bundle.read(f"dist/{rel}") == (ROOT / "node/dist" / rel).read_bytes(), (
+                f"dist/{rel} is stale"
+            )
         assert json.loads(bundle.read("manifest.json")) == json.loads(
             (ROOT / "mcpb/manifest.json").read_text()
         )
