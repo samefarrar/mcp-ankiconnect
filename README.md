@@ -19,7 +19,7 @@ Claude looks at a few of your existing cards first, so new ones match your note 
 Before adding a cloze, it reads the card from the hidden side to check nothing left visible gives
 the answer away.
 
-![Claude drafting three cloze cards from a slide and adding them after a yes](docs/images/chat-writing-cards.png)
+![Claude turning three missed mock questions into cards and adding them after a yes](docs/images/chat-writing-cards.png)
 
 It can also read your review history, so it can see where your gaps are as well as which cards
 you fail.
