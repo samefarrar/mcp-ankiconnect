@@ -1,53 +1,55 @@
 # mcp-ankiconnect
 
-Anki is very good at keeping facts in your head, and very bad at telling you why a card keeps
-failing. This connects Claude to your own Anki collection, so you can review in chat, turn your
-notes into cards, and fix the cards you keep getting wrong.
-
-![A flagged leech on the review page, with Redesign, Keep and Skip](docs/images/review-triage.png)
-
-## Why your leeches keep coming back
-
-A card you fail every week is usually a badly built card: a cloze whose hint gives the answer
-away, a card asking for three things at once, or a fact cut off from anything that would help you
-understand it. You fail it, it comes back tomorrow, and you fail it again. Rewriting them one at a
-time in Anki's browser is a job that never quite gets done.
+This gives Claude access to your Anki collection. It can make cards from your notes, lectures
+and question banks, edit the cards you already have, tell you what you keep getting wrong, and
+clean up a deck you inherited from someone else. It works through the AnkiConnect add-on, on your
+real collection, and asks before it changes anything.
 
 ## What you can ask
 
-You talk to Claude in plain English, and it works on your real collection.
+- "Make cards from these lecture notes." (Slides and screenshots work too.)
+- "Turn the questions I got wrong in this mock into cards."
+- "Fix the typo on the card I'm looking at."
+- "Which subjects do I keep failing?"
+- "This deck came from a friend. Find the bad cards and fix them."
+- "Let's go through today's reviews."
+- "Tag everything about AKI with Renal and move it into my Finals deck."
 
-- "What's due today?" Claude shows you each card in chat, you answer, and it records your rating in
-  Anki.
-- "Make cards from these lecture notes." Claude drafts them, reads every cloze from the hidden side
-  to check nothing visible gives the answer away, and adds them once you say yes.
-- "Find my worst leeches and help me fix them." Claude pulls the cards you fail most, says what is
-  wrong with each, and redesigns the ones you agree are bad.
+Claude looks at a few of your existing cards first, so new ones match your note types and style.
+Before adding a cloze, it reads the card from the hidden side to check nothing left visible gives
+the answer away.
 
-## Fixing bad cards on one page
+![Claude drafting three cloze cards from a slide and adding them after a yes](docs/images/chat-writing-cards.png)
 
-In the Claude app, the redesign runs on a small review page inside the chat. Each card shows why it
-was flagged, and you press Redesign, Keep or Skip (or 1, 2 and 3 on the keyboard). The squares at the
-top fill red or green as you go, and Send passes your decisions back to Claude.
+It can also read your review history, so it can see where your gaps are as well as which cards
+you fail.
 
-![Two cards decided, the third open](docs/images/review-progress.png)
+![Claude grouping the cards you fail most by tag](docs/images/chat-struggling-subjects.png)
 
-Claude then redesigns the cards you marked, and the same page comes back with each proposal to
-Apply, Rework or Skip. Applied redesigns take over the original card's scheduling, so a card you had
-nearly learnt does not start again from zero.
+Both conversations use a made-up demo deck.
+
+## Fixing bad cards
+
+A card you fail every week is usually a badly built one: a hint that gives the answer away, three
+facts in one card, or a fact with nothing around it to help you understand it. Ask Claude to fix
+your leeches, or a deck you inherited, and in the Claude app the cards come up one at a time on a
+small page inside the chat. You press Redesign, Keep or Skip.
+
+![A flagged leech on the review page, with Redesign, Keep and Skip](docs/images/review-triage.png)
+
+Claude then redesigns the ones you marked, and the same page comes back with each proposal to
+Apply, Rework or Skip. Applied redesigns take over the original card's scheduling, so a card you
+had nearly learnt does not start again from zero. The rules Claude judges cards by were distilled
+from thousands of real approve and reject verdicts, and you can add your own on top (see
+[Personal overlays](#personal-overlays)).
 
 ![A proposed redesign waiting for approval, in dark mode](docs/images/review-approval-dark.png)
 
-The rules Claude judges cards by were distilled from thousands of real approve and reject verdicts
-on flashcards, and you can add your own on top (see [Personal overlays](#personal-overlays)).
+## What it changes
 
-## What it will not do
-
-- Change a card without your say-so. The review page never writes to Anki: your decisions go back to
-  Claude, which applies only the ones you approved.
-- Delete anything unless you confirm it in the conversation.
-- Make you start Anki first. If Anki is closed, it opens in the background, and the server finds
-  AnkiConnect's port by itself.
+Nothing without your say-so. Claude shows you new cards and edits before it makes them, the review
+page never writes to Anki itself, and deleting a note needs a separate confirmation. If Anki is
+closed when Claude needs it, the server opens it in the background.
 
 ## Set it up
 
