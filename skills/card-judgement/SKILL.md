@@ -9,8 +9,9 @@ Almost every rejected card fails on a **leak**: visible text that gives the answ
 found by elimination. Spend most of your checking effort hunting leaks. Bad → good pairs for each
 rule are in `examples.md`.
 
-A personal judgement skill built from this user's own verdicts, when loaded, overrides this file.
-So does a verdict the user gives you directly.
+The user's own rules override this file: a preference they asked you to remember (in memory,
+user preferences or CLAUDE.md), a verdict they give you directly, or a personal judgement skill
+built from their verdicts, when loaded.
 
 Three leading words run through the rules:
 

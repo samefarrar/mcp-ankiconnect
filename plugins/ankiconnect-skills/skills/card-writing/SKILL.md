@@ -6,8 +6,9 @@ description: "Anki card mechanics with the ankiconnect tools: making and adding 
 # Writing and reviewing Anki cards
 
 This skill is the mechanics: note types, the approve-then-add workflow, formatting and reviews.
-Card quality lives in **card-judgement**, the single checklist every card passes. A personal
-conventions skill, when loaded, sets the deck, note types and tags in place of the defaults here.
+Card quality lives in **card-judgement**, the single checklist every card passes. A preference
+the user asked you to remember, or a personal conventions skill when loaded, sets the deck, note
+types and tags in place of the defaults here.
 
 ## Note types
 

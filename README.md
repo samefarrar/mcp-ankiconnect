@@ -28,7 +28,7 @@ you fail.
 
 ## Fixing bad cards
 
-A card you fail every week is usually a badly built one: a hint that gives the answer away, three
+A card you fail every week can be a badly built one: a hint that gives the answer away, three
 facts in one card, or a fact with nothing around it to help you understand it. Ask Claude to fix
 your leeches, or a deck you inherited, and in the Claude app the cards come up one at a time on a
 small page inside the chat. You press Redesign, Keep or Skip.
@@ -62,44 +62,14 @@ cerebellum and spinal cord as landmarks. Image occlusion needs Anki 23.10 or lat
 
 ## Your own rules
 
-The skills that come with this are generic on purpose. To add your own (a default deck, your note
-types and tags, what your flags mean, or rules like "no more than three items in a list"), you
-write a small plugin of your own, called an overlay, that sits on top of them. Where the two
-disagree, your overlay wins.
+The rules Claude follows are generic on purpose. To add your own (a default deck, your note types
+and tags, what your flags mean, or something like "no more than three items in a list"), just ask
+Claude to remember it. What you've asked it to remember wins over the built-in rules.
 
-The easiest way is to ask Claude Code to write it for you:
+![Asking Claude to remember a rule for your cards](docs/images/chat-remember-rule.png)
 
-![Asking Claude to write a personal overlay](docs/images/chat-overlay-prompt.png)
-
-It makes a folder like this:
-
-```
-my-anki/
-  .claude-plugin/
-    plugin.json        depends on "ankiconnect-skills@mcp-ankiconnect"
-    marketplace.json   lists my-anki, and allows dependencies on "mcp-ankiconnect"
-  skills/my-card-judgement/SKILL.md
-```
-
-The skill itself can be a few lines:
-
-```markdown
----
-name: my-card-judgement
-description: "My own card rules. Load it with card-judgement whenever you draft, redesign or judge my Anki cards."
----
-- A list on the back of a card has at most three items. Split a longer one into separate cards.
-```
-
-Install it like any other plugin. In Claude Code:
-
-```
-/plugin marketplace add ./my-anki
-/plugin install my-anki@my-anki
-```
-
-For the Claude app, put the folder on GitHub and add that repository as a marketplace instead. Each
-time Claude gets a card wrong for you, tell it to add the rule to your overlay.
+Each time Claude gets a card wrong for you, tell it why and ask it to remember. For a longer set of
+rules you want to version or share, see [Personal overlays](#personal-overlays).
 
 ## What it changes
 
@@ -234,6 +204,15 @@ refused connection to a local AnkiConnect triggers this; a busy Anki that times
 out is never launched again. If AnkiConnect does not answer in time, Anki is
 usually waiting at the profile picker or the add-on is missing, and the server
 will not try again for 60 s.
+
+### Personal overlays
+
+An overlay is a small plugin of your own that layers rules on the generic skills. It holds a
+`.claude-plugin/plugin.json` that depends on `ankiconnect-skills@mcp-ankiconnect`, a
+`marketplace.json` that lists it and allows dependencies on `mcp-ankiconnect`, and a skill such
+as `skills/my-card-judgement/SKILL.md`. The generic skills defer to it wherever the two disagree.
+Install it with `/plugin marketplace add ./my-anki` and `/plugin install my-anki@my-anki`, or put
+it on GitHub and add that repository as a marketplace in the Claude app.
 
 ### Claude Code plugin
 
