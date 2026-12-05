@@ -55,10 +55,9 @@ Judgements log record (append-only; never rewrite earlier lines):
    has exactly one row. Red-flagged notes count as the user's own "bad" verdict.
 4. **Verdicts, on the review page or in chat.** Show only the notes judged bad, in batches of
    about ten. **Review page** (preferred where the app displays it): call
-   `open_card_review(note_ids, context)` with, per note, `"<issue codes>: <reason>. Approve =
-   redesign it; Reject = leave it as it is."` The user's submit posts a message listing each
-   decision and comment; record approve as `bad`, reject as `ok`, skip as undecided, and a comment
-   of "suspend" or "delete" as that action. The tool's text says whether the app announced page
+   `open_card_review(note_ids, context, stage="triage")` with `"<issue codes>: <reason>"` per note.
+   The page's buttons are Redesign / Keep / Skip; its submit message lists each note as `bad`,
+   `ok` or `skip` with any comment, and a comment of "suspend" or "delete" is that action. The tool's text says whether the app announced page
    support; that is a hint, not proof. If it did, wait for the submit message. If it did not, or the
    user says no page appeared, present the notes in chat for the rest of the session. **Chat:** number, the cleaned card text, the
    issue codes and the one-line reason. Ask for one word per card and print this legend with every
@@ -77,10 +76,10 @@ Judgements log record (append-only; never rewrite earlier lines):
    dropped on an in-place edit. Re-run the pre-flight checklist on anything that looks borderline.
 6. **Approval, on the review page or in chat.** For each note show the original, then every
    proposed piece labelled `2a`, `2b`… with its cloze hidden-side view when it is a cloze.
-   **Review page:** `open_card_review(note_ids, context)` shows the original card; put the
-   proposed pieces in its `context` as plain text (`2a [Cloze] …`, `2b [Basic] Front … / Back …`).
-   Approve = apply the whole proposal, reject = rework it (the comment says why), skip = leave for
-   later. A comment such as "exclude 2b" or "edit 2a: <text>" applies to that piece. **Chat:**
+   **Review page:** `open_card_review(note_ids, context, stage="approval")` shows the original
+   card; put the proposed pieces in its `context` as plain text (`2a [Cloze] …`, `2b [Basic] Front
+   … / Back …`). The buttons are Apply / Rework / Skip, reported as `approve` (apply the whole
+   proposal), `rework` (the comment says why) or `skip` (leave for later). A comment such as "exclude 2b" or "edit 2a: <text>" applies to that piece. **Chat:**
    print this legend with every batch: `approve` = apply the proposal · `rework` = redesign it again
    (say why) · `exclude 2b` · `edit 2a: <text>` · `skip`. Replies look like
    `2 approve · 3 rework: hint gives it away · 4b exclude · 5a edit: <text>`. Write

@@ -46,8 +46,12 @@ DEFAULT_DECISIONS_FILE = Path.home() / ".mcp-ankiconnect" / "decisions.jsonl"
 MAX_REVIEW_NOTES = 50
 _INSTALL_ROOT = Path(__file__).resolve().parents[1]
 
-Verdict = Literal["approve", "reject", "skip"]
-_VERDICTS: frozenset[str] = frozenset({"approve", "reject", "skip"})
+# Triage asks "redesign or keep?" (bad/ok); approval asks "apply or redo the
+# proposal?" (approve/rework). Distinct words per stage: "reject" once meant
+# "keep" at triage and "redo" at approval, and a chat fallback inverted it.
+Verdict = Literal["bad", "ok", "approve", "rework", "skip"]
+_VERDICTS: frozenset[str] = frozenset({"bad", "ok", "approve", "rework", "skip"})
+STAGES: frozenset[str] = frozenset({"triage", "approval"})
 
 
 class CardDecision(TypedDict):
@@ -68,8 +72,21 @@ def _decisions_path() -> Path:
     CARD_REVIEW_URI,
     name="card-review",
     title="Card review",
-    description="Interactive page for approving or rejecting Anki notes.",
+    description="Interactive page for reviewing Anki notes one at a time.",
     mime_type=APP_MIME_TYPE,
+    meta={
+        "ui": {
+            # The page loads Space Grotesk; hosts block undeclared origins.
+            "csp": {
+                "resourceDomains": [
+                    "https://fonts.googleapis.com",
+                    "https://fonts.gstatic.com",
+                ]
+            },
+            # It draws its own bold border, so skip the host's card border.
+            "prefersBorder": False,
+        }
+    },
 )
 def card_review_page() -> str:
     """Serve the self-contained review page (no external scripts, for CSP)."""
@@ -112,9 +129,11 @@ def log_ui_event(event: str, **fields: Any) -> None:
 )
 @handle_anki_connection_error
 async def open_card_review(
-    note_ids: list[int], context: dict[str, str] | None = None
+    note_ids: list[int],
+    context: dict[str, str] | None = None,
+    stage: str = "triage",
 ) -> CallToolResult:
-    """Show notes on an approve/reject page, in hosts that render MCP Apps.
+    """Show notes on a one-card-at-a-time review page, in MCP Apps hosts.
 
     The user's verdicts are written to the decisions log (not to Anki), and the
     page posts a summary message into the conversation when they submit. The
@@ -127,7 +146,12 @@ async def open_card_review(
         note_ids: Notes to review, in display order (at most 50).
         context: Optional note ID (as a string) -> text shown under the card,
             e.g. the triage reason or a proposed redesign.
+        stage: "triage" (buttons Redesign / Keep / Skip, recorded as bad / ok
+            / skip) or "approval" (Apply / Rework / Skip, recorded as approve /
+            rework / skip).
     """
+    if stage not in STAGES:
+        return _error(f"`stage` must be one of {sorted(STAGES)}.")
     if not note_ids:
         return _error("`note_ids` must not be empty.")
     if len(note_ids) > MAX_REVIEW_NOTES:
@@ -146,6 +170,7 @@ async def open_card_review(
         "review_opened", notes=len(notes), page_supported=supported, host=host
     )
     data = {
+        "stage": stage,
         "page_supported": supported,
         "host": host,
         "notes": notes,
@@ -219,8 +244,8 @@ async def record_card_decisions(decisions: list[CardDecision]) -> str:
     came from a human click. Nothing in Anki changes.
 
     Args:
-        decisions: One entry per note: note_id, decision
-            (approve/reject/skip) and an optional comment.
+        decisions: One entry per note: note_id, decision (bad/ok/skip at
+            triage, approve/rework/skip at approval) and an optional comment.
     """
     bad = [d for d in decisions if d.get("decision") not in _VERDICTS]
     if bad:

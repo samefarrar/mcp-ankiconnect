@@ -198,8 +198,8 @@ async def test_opening_a_review_is_logged(anki, ui_host, events):
 async def test_record_decisions_appends_jsonl(decisions_file, events):
     out = await record_card_decisions(
         decisions=[
-            {"note_id": 1, "decision": "approve"},
-            {"note_id": 2, "decision": "reject", "comment": "hint gives it away"},
+            {"note_id": 1, "decision": "bad"},
+            {"note_id": 2, "decision": "ok", "comment": "hint gives it away"},
         ]
     )
     await record_card_decisions(decisions=[{"note_id": 3, "decision": "skip"}])
@@ -208,12 +208,20 @@ async def test_record_decisions_appends_jsonl(decisions_file, events):
     assert [x["note_id"] for x in lines] == [1, 2, 3]
     assert lines[1]["comment"] == "hint gives it away"
     assert all("recorded_at" in x for x in lines)
-    assert "2 decisions" in out and "1 approve" in out and "1 reject" in out
+    assert "2 decisions" in out and "1 bad" in out and "1 ok" in out
     assert events()[-1] == {**events()[-1], "event": "decisions_recorded", "count": 1}
 
 
-async def test_record_decisions_refuses_unknown_verdicts(decisions_file):
-    out = await record_card_decisions(decisions=[{"note_id": 1, "decision": "maybe"}])
+@pytest.mark.parametrize("word", ["bad", "ok", "approve", "rework", "skip"])
+async def test_record_decisions_accepts_both_stages_words(decisions_file, word):
+    out = await record_card_decisions(decisions=[{"note_id": 1, "decision": word}])
+    assert not out.startswith("SYSTEM_ERROR")
+
+
+@pytest.mark.parametrize("word", ["maybe", "reject"])
+async def test_record_decisions_refuses_unknown_verdicts(decisions_file, word):
+    # Regression: "reject" meant "keep" at triage and "redo" at approval.
+    out = await record_card_decisions(decisions=[{"note_id": 1, "decision": word}])
     assert out.startswith("SYSTEM_ERROR")
     assert not decisions_file.exists()
 
@@ -270,3 +278,32 @@ def test_host_without_the_extension_is_not_supported(caps):
 def test_unknown_host_is_not_supported():
     # Called outside a client session (e.g. directly in tests).
     assert host_page_support(None) == (False, "unknown")
+
+
+@pytest.mark.parametrize("stage", ["triage", "approval"])
+async def test_stage_reaches_the_page(anki, stage):
+    # The page labels its buttons per stage (Redesign/Keep vs Apply/Rework),
+    # so one word never means opposite things at the two stages.
+    anki.notes_info.return_value = _notes((1, "Q1"))
+    result = await open_card_review(note_ids=[1], stage=stage)
+    assert result.structuredContent["stage"] == stage
+
+
+async def test_unknown_stage_is_an_error():
+    result = await open_card_review(note_ids=[1], stage="vibes")
+    assert result.isError is True
+
+
+async def test_page_declares_its_font_origins_and_border():
+    # The page loads Space Grotesk; hosts block undeclared origins (CSP
+    # default-src 'none'). It draws its own bold border, so it opts out of
+    # the host's card border.
+    from mcp_ankiconnect.server import mcp
+
+    resource = {str(r.uri): r for r in await mcp.list_resources()}[CARD_REVIEW_URI]
+    ui = resource.meta["ui"]
+    assert set(ui["csp"]["resourceDomains"]) == {
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+    }
+    assert ui["prefersBorder"] is False
