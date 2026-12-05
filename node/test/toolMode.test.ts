@@ -1,4 +1,4 @@
-/** Port of the ANKI_TOOLS tests in tests/test_remote_mode.py. */
+/** ANKI_TOOLS: which tools each mode keeps. */
 import { describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 
@@ -6,8 +6,7 @@ import { DESTRUCTIVE, EDIT, NETWORK, READ_ONLY } from "../src/annotations.js";
 import { createServer } from "../src/server.js";
 import { defineTool } from "../src/tool.js";
 import { applyToolMode, ASK_TIER } from "../src/toolMode.js";
-import spec from "./fixtures/python-spec.json" with { type: "json" };
-import { NO_LAUNCH } from "./helpers.js";
+import { connectServer, NO_LAUNCH } from "./helpers.js";
 
 /** A server with a few stand-in tools carrying the real tools' annotations. */
 function serverWithTools() {
@@ -27,10 +26,11 @@ function serverWithTools() {
 }
 
 describe("applyToolMode", () => {
-  it("ASK_TIER names real tools and matches main.py", () => {
-    const names = new Set(spec.tools.map((t) => t.name));
+  it("ASK_TIER is delete_notes, a real tool", async () => {
+    const { client } = await connectServer();
+    const names = new Set((await client.listTools()).tools.map((t) => t.name));
     for (const name of ASK_TIER) expect(names.has(name)).toBe(true);
-    expect([...ASK_TIER].sort()).toEqual(spec.ask_tier);
+    expect([...ASK_TIER].sort()).toEqual(["delete_notes"]);
   });
 
   it("read keeps read-only tools and sync", () => {

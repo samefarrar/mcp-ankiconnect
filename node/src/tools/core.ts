@@ -2,7 +2,7 @@
  * Core tools: port of the tools and private helpers in server.py.
  * Tools: num_cards_due_today, list_decks_and_notes, get_examples,
  * fetch_due_cards_for_review, submit_reviews, add_note, store_media_file,
- * search_notes. See PORT_PLAN.md.
+ * search_notes.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as z from "zod";

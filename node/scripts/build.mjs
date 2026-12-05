@@ -33,22 +33,22 @@ await build({
 
 // The MCP Apps page is served from disk beside the bundle (see src/tools/app.ts).
 copyFileSync(
-  join(root, "..", "mcp_ankiconnect", "ui", "card_review.html"),
+  join(root, "ui", "card_review.html"),
   join(dist, "ui", "card_review.html"),
 );
 // dist/ is committed, because the Claude Code plugin runs it straight from the
-// repo. Stamp a hash of every input so tests/test_plugin_packaging.py can
+// repo. Stamp a hash of every input so test/plugin.test.ts can
 // tell a stale build from a fresh one without running esbuild.
 writeFileSync(join(dist, "source-hash.txt"), sourceHash() + "\n");
 console.log("built dist/server.js, dist/ui/card_review.html and dist/source-hash.txt");
 
 /** sha256 over (path, bytes) of src/**, package-lock.json and the review
- * page, in sorted path order. Mirrored in tests/test_plugin_packaging.py. */
+ * page, in sorted path order. Mirrored in test/plugin.test.ts. */
 function sourceHash() {
   const files = readdirSync(join(root, "src"), { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile())
     .map((e) => join(e.parentPath ?? e.path, e.name).slice(root.length + 1).split("\\").join("/"));
-  files.push("package-lock.json", "../mcp_ankiconnect/ui/card_review.html");
+  files.push("package-lock.json", "ui/card_review.html");
   const h = createHash("sha256");
   for (const rel of files.sort()) {
     h.update(rel + "\0");

@@ -1,9 +1,7 @@
 /**
- * Long-form prompts sent to the model. Port of server_prompts.py.
- *
- * Generated from the Python strings (JSON-escaped so they match byte for
- * byte); test/prompts.test.ts checks them against test/fixtures/python-spec.json.
- * Edit the Python first, then re-run scripts/dump_python_spec.py and copy.
+ * Long-form prompts sent to the model: the review instructions, the card
+ * guidelines, the server instructions and the search-syntax guide.
+ * test/prompts.test.ts checks the rules they must carry.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 

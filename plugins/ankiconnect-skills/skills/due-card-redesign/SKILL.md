@@ -24,14 +24,14 @@ Files, all JSON, written with the Write tool and validated by re-reading:
 | `chunk{i}.json` → `class{i}.json` | triage input and output (format in `rubric.md`) |
 | `verdicts.json` | the user's triage verdicts: `{nid: {"verdict", "comment"}}` |
 | `rd{i}.json` → `prop{i}.json` | redesign input and output (format in `redesign_brief.md`) |
-| `decisions.json` | approval per note and per piece: approve, rework (with comment), edit, exclude, skip |
+| `decisions.json` | approval per note and per piece: approve, rework (with comment), keep_original, edit, exclude |
 | `applied.json` | what was written, with the **original fields** of every in-place edit, for undo |
 | `<root>/ledger.jsonl` | one line per note ever triaged (`nid`, date, verdict), so later sessions skip it |
 | judgements log | one line per user verdict (below); the overlay names its path, else `<root>/judgements.jsonl` |
 
 Judgements log record (append-only: add new lines and leave earlier ones as written):
 `{"date", "stage": "triage"|"redesign"|"rework", "nid", "cycle", "claude": {verdict or proposal},
-"user": {"verdict": "bad"|"ok"|"suspend"|"approve"|"rework"|"edit"|"exclude", "comment"}, "issues": [codes]}`
+"user": {"verdict": "bad"|"ok"|"suspend"|"approve"|"rework"|"keep_original"|"edit"|"exclude", "comment"}, "issues": [codes]}`
 
 ## Steps
 
@@ -81,10 +81,12 @@ Judgements log record (append-only: add new lines and leave earlier ones as writ
    proposed piece labelled `2a`, `2b`… with its cloze hidden-side view when it is a cloze.
    **Review page:** `open_card_review(note_ids, context, stage="approval")` shows the original
    card; put the proposed pieces in its `context` as plain text (`2a [Cloze] …`, `2b [Basic] Front
-   … / Back …`). The buttons are Apply / Rework / Skip, reported as `approve` (apply the whole
-   proposal), `rework` (the comment says why) or `skip` (leave for later). A comment such as "exclude 2b" or "edit 2a: <text>" applies to that piece. **Chat:**
-   print this legend with every batch: `approve` = apply the proposal · `rework` = redesign it again
-   (say why) · `exclude 2b` · `edit 2a: <text>` · `skip`. Replies look like
+   … / Back …`). The buttons are Apply / Rework / Keep original, reported as `approve` (apply
+   the whole proposal), `rework` (the comment says why) or `keep_original` (drop the proposal and
+   leave the card as it is). A comment such as "exclude 2b" or "edit 2a: <text>" applies to that
+   piece, and a note left undecided waits for the next round. **Chat:** print this legend with
+   every batch: `approve` = apply the proposal · `rework` = redesign it again (say why) ·
+   `keep_original` = leave the card as it is · `exclude 2b` · `edit 2a: <text>`. Replies look like
    `2 approve · 3 rework: hint gives it away · 4b exclude · 5a edit: <text>`. Write
    `decisions.json` and append each decision to the judgements log.
 7. **Apply, approved items only.** Record each original's fields in `applied.json` first.

@@ -87,7 +87,7 @@
   #dots button[aria-current="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   #dots button[data-d="bad"], #dots button[data-d="rework"] { background: var(--bad-fill); border-color: var(--bad-line); color: var(--ink); }
   #dots button[data-d="ok"], #dots button[data-d="approve"] { background: var(--good-fill); border-color: var(--good-line); color: var(--ink); }
-  #dots button[data-d="skip"], #dots button[data-d="suspend"] { border-style: dashed; }
+  #dots button[data-d="suspend"], #dots button[data-d="keep_original"] { border-style: dashed; }
   #dots button[aria-current="true"][data-d] { outline: 2px solid var(--ink); outline-offset: 1px; color: var(--ink); }
 
   main { padding: 10px 12px 0; }
@@ -190,7 +190,7 @@ const STAGES = {
   approval: { title: "· approve redesigns", context: "Proposed redesign", choices: [
     { word: "approve", label: "Apply", tone: "good" },
     { word: "rework", label: "Rework", tone: "bad" },
-    { word: "skip", label: "Skip", tone: "skip" } ] },
+    { word: "keep_original", label: "Keep original", tone: "skip" } ] },
 };
 
 const pending = new Map();

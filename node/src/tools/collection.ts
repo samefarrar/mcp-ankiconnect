@@ -2,7 +2,7 @@
  * Collection tools: port of collection_tools.py.
  * Tools: add_notes, delete_notes, list_tags, create_deck, sync,
  * get_review_stats, find_struggling_cards, retrieve_media_file,
- * get_gui_context. See PORT_PLAN.md.
+ * get_gui_context.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as z from "zod";
@@ -23,7 +23,6 @@ import { pyFloatParse, pyStrip } from "../pyfmt.js";
 import { pyFloat, pyJsonDumps } from "../pyjson.js";
 import { defineTool, optional, type ToolContext } from "../tool.js";
 
-// Descriptions copied verbatim from test/fixtures/python-spec.json (Python docstrings).
 const DESCRIPTIONS = {
   add_notes:
     "Add up to 100 notes in one call. Prefer this over repeated `add_note`.\n\n    Get the user's approval for the cards first, and look at `get_examples` so\n    the new cards match their style. Field content gets the same conversions\n    as `add_note`: `<math>` becomes MathJax, and backticks become `<code>`.\n\n    Every note is added or rejected on its own, for example as a duplicate,\n    so one bad card never sinks the batch.\n\n    Args:\n        notes: List of {deckName, modelName, fields, tags?, picture?}.\n\n    Returns:\n        JSON with counts and per-index results. Each result has status\n        \"added\" with a noteId, or \"failed\" with a reason.\n    ",

@@ -188,7 +188,7 @@ describe("the decision log", () => {
         { note_id: 2, decision: "ok", comment: "hint gives it away" },
       ],
     });
-    await c.text("record_card_decisions", { decisions: [{ note_id: 3, decision: "skip" }] });
+    await c.text("record_card_decisions", { decisions: [{ note_id: 3, decision: "keep_original" }] });
     const lines = readFileSync(decisions, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
     expect(lines.map((x) => x.note_id)).toEqual([1, 2, 3]);
     expect(lines[1].comment).toBe("hint gives it away");
@@ -199,7 +199,15 @@ describe("the decision log", () => {
     expect(events().at(-1)).toMatchObject({ event: "decisions_recorded", count: 1 });
   });
 
-  it.each(["bad", "ok", "suspend", "approve", "rework", "skip"])("accepts %s", async (word) => {
+  // Skip went: leaving a note undecided already means "later".
+  it("refuses skip", async () => {
+    const out = await (await server()).text("record_card_decisions", {
+      decisions: [{ note_id: 1, decision: "skip" }],
+    });
+    expect(out).toMatch(/SYSTEM_ERROR|validation|Invalid/i);
+  });
+
+  it.each(["bad", "ok", "suspend", "approve", "rework", "keep_original"])("accepts %s", async (word) => {
     const out = await (await server()).text("record_card_decisions", {
       decisions: [{ note_id: 1, decision: word }],
     });

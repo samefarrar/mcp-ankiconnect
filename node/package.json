@@ -1,7 +1,7 @@
 {
   "name": "mcp-ankiconnect-node",
   "version": "1.0.1",
-  "description": "MCP server bridging Claude and Anki via AnkiConnect (Node port of mcp_ankiconnect)",
+  "description": "MCP server bridging Claude and Anki via AnkiConnect",
   "type": "module",
   "private": true,
   "license": "MIT",

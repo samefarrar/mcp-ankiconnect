@@ -3,7 +3,7 @@
 # Why: the Claude desktop app ships Node, so this Desktop Extension needs
 # nothing installed. It holds only the esbuild bundle (node/dist/server.js,
 # which needs no node_modules), the review page, the manifest and the icon.
-# Run after any change under node/src or mcp_ankiconnect/ui.
+# Run after any change under node/src or node/ui.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$(mktemp -d)"

@@ -1,7 +1,7 @@
 /**
  * The .mcpb manifest (mcpb/manifest.json at the repo root) launches this
  * package's bundle with the Claude app's own Node, and keeps its version.
- * The bundle's freshness is checked in tests/test_plugin_packaging.py.
+ * The bundle's freshness is checked in test/plugin.test.ts.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";

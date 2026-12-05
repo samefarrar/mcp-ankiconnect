@@ -49,7 +49,7 @@ cards that go beyond what you are studying for, or that repeat a better card you
 ![A flagged leech on the review page, with Redesign, Keep and Suspend](docs/images/review-triage.png)
 
 Claude then redesigns the ones you marked, and the same page comes back with each proposal to
-Apply, Rework or Skip. Applied redesigns take over the original card's scheduling, so a card you
+Apply, Rework or Keep original. Applied redesigns take over the original card's scheduling, so a card you
 had nearly learnt does not start again from zero. The rules Claude judges cards by were distilled
 from thousands of real approve and reject verdicts, and you can add your own on top (see
 [Your own rules](#your-own-rules)).
@@ -273,8 +273,6 @@ tool needs it. To override either, set `ANKI_CONNECT_URL` or
      }
    }
    ```
-   The original Python server still runs with
-   `uv run --with mcp-ankiconnect mcp-ankiconnect`, but it lacks the image occlusion tools.
 
 3. Restart Anki and the client.
 

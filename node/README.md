@@ -1,52 +1,9 @@
-# mcp-ankiconnect (Node port)
+# mcp-ankiconnect server
 
-A TypeScript port of the Python MCP server in `../mcp_ankiconnect/`, built so
-the Claude desktop app can run it as a `.mcpb` Desktop Extension of server
-type `node` (the app ships Node), with no `uv` or Python to install.
-
-**The Python server is the reference.** Tool names, parameters and defaults,
-descriptions, annotations, `_meta`, result text, `SYSTEM_ERROR: ...` strings,
-env vars (`ANKI_CONNECT_URL`, `ANKI_AUTO_LAUNCH`, `ANKI_TOOLS`,
-`ANKI_DECISIONS_FILE`, ...), auto-launch, port detection, the MCP Apps review
-page and the server instructions all follow it. When the Python changes,
-regenerate the oracle and fix whatever the parity test reports:
-
-```sh
-cd .. && uv run python node/scripts/dump_python_spec.py   # writes test/fixtures/python-spec.json
-```
-
-`PORT_PLAN.md` explains the layout and conventions.
-
-## Image occlusion (Node only)
-
-Two tools the Python server does not have turn a labelled diagram into one
-native Anki **Image Occlusion** note (Anki 23.10+):
-
-- `preview_image_occlusion` (read-only) returns the image with removed labels
-  painted white and each tested box outlined and numbered by card, plus the
-  image's pixel size. Claude places boxes by eye in pixels, checks the
-  preview and adjusts.
-- `add_image_occlusion` (additive), after the user approves the preview,
-  paints the removed labels white in a new PNG, stores it through `addNote`'s
-  `picture`, writes one `{{cN::image-occlusion:rect:...:oi=1}}<br>` mask per
-  tested label (same `group` = one card) and checks the card count.
-
-Images are decoded in pure JavaScript, bundled into `dist/server.js`: PNG
-(`pngjs`), JPEG (`jpeg-js`) and WebP (`@jsquash/webp`, libwebp compiled to
-wasm, embedded by esbuild's binary loader). JPEG EXIF orientation is ignored.
-
-For the same reason `search_notes` and `inspect_cards` show a native Image
-Occlusion note's `Occlusion` field raw (Python collapses every Image Occlusion
-note to `[image-occlusion]`; the old add-on's notes still collapse here).
-`inspect_cards`' description keeps Python's wording. The parity test skips
-the two Node-only tools; `test/fixtures/node-tools.json` lists every Node tool
-for the repo's skill test.
-
-`test/fixtures/brain.png` is a generated stand-in with labels at fixed
-positions, so the tests can check exact pixels. `node scripts/render_io_demo.mjs`
-draws the demo images (original, preview, and a card's question and answer as
-Anki's reviewer draws them) from it; the README's demo needs an openly licensed
-diagram in its place.
+The MCP server: TypeScript, bundled by esbuild into one file, `dist/server.js`,
+which needs no `node_modules`. The Claude Code plugin runs it from the repo, and
+`bundle/ankiconnect.mcpb` carries it as a Desktop Extension of server type
+`node`, so the Claude app runs it on its own Node with nothing to install.
 
 ## Build, test, run
 
@@ -54,51 +11,50 @@ diagram in its place.
 npm install
 npm run typecheck
 npm test                 # vitest; fakes AnkiConnect's HTTP layer, never launches Anki
-npm run build            # dist/server.js (one file, no node_modules) + dist/ui/card_review.html
 npm start                # stdio server
+../scripts/build_mcpb.sh # rebuilds dist/ and ../bundle/ankiconnect.mcpb
 ```
 
-## Desktop Extension
+`dist/` is committed, because the plugin runs `dist/server.js` straight from
+the repo. `dist/source-hash.txt` hashes `src/`, `package-lock.json` and
+`ui/card_review.html`, and `test/plugin.test.ts` fails on a stale build or
+bundle, a skills copy that has drifted, mismatched versions, or a skill that
+names a tool the server does not register.
 
-```sh
-../scripts/build_mcpb.sh  # -> node/dist and ../bundle/ankiconnect.mcpb
-```
+## Output formats
 
-The bundle holds only `dist/`, `../mcpb/manifest.json` and the icon. The
-manifest's `version` must equal `pyproject.toml`'s and `package.json`'s (tested).
-`dist/` is committed, because the Claude Code plugin runs `dist/server.js`
-straight from the repo; `dist/source-hash.txt` lets a test catch a stale build.
+Result text, numbers and error strings were fixed by the server's first,
+Python implementation, and the helpers in `src/pyjson.ts`, `src/pyfmt.ts` and
+`src/pypath.ts` still print them that way (`2.0` for a float ease, `['a', 'b']`
+for a list in an error). Skills and users' prompts may rely on this text, so
+change it deliberately.
 
-## Checking parity by hand
+## Image occlusion
 
-`scripts/dump_server.mjs` dumps what any stdio server advertises (tools,
-resources, instructions, capabilities); `scripts/smoke_compare.mjs` calls a
-fixed set of tools. Run each against both servers and diff:
+`preview_image_occlusion` (read-only) returns the image with removed labels
+painted white and each tested box outlined and numbered by card, plus the
+image's pixel size, so Claude can place boxes by eye and check them.
+`add_image_occlusion` (additive), after the user approves the preview, paints
+the removed labels out in a new PNG, stores it through `addNote`'s `picture`,
+writes one `{{cN::image-occlusion:rect:...:oi=1}}<br>` mask per tested label
+(same `group` = one card) and checks the card count. It needs Anki 23.10+.
 
-```sh
-export ANKI_AUTO_LAUNCH=false ANKI_CONNECT_URL=http://localhost:8998
-node scripts/dump_server.mjs --cwd .. -- uv run mcp-ankiconnect > py.json
-node scripts/dump_server.mjs -- node dist/server.js > node.json
-diff py.json node.json
-```
+Images are decoded in pure JavaScript: PNG (`pngjs`), JPEG (`jpeg-js`) and WebP
+(`@jsquash/webp`, libwebp as wasm, embedded by esbuild's binary loader). JPEG
+EXIF orientation is ignored. `search_notes` and `inspect_cards` show a native
+Image Occlusion note's `Occlusion` field raw; the old add-on's notes collapse to
+`[image-occlusion]`.
 
-Known, accepted differences: capability flags the SDKs set themselves
-(`listChanged`, `subscribe`, `experimental`), `isError: false` sent explicitly
-by Python and omitted by Node, and the wording of unexpected-exception details
-(a Python `TypeError` message versus a JavaScript one).
+`test/fixtures/brain.png` is a generated stand-in with labels at fixed
+positions, so the tests can check exact pixels. `node scripts/render_io_demo.mjs`
+draws demo images (original, preview, a card's question and answer) from it.
 
-Also deliberate or approximate:
+## Behaviour worth knowing
 
-- Node sends `"version": 6` on every AnkiConnect request. Python's request
-  model means to (its field defaults to 6) but `exclude_unset` drops it; the
-  fix belongs in Python.
-- The client uses `node:http` with httpx's per-phase timeouts (connect 5 s,
-  write 30 s, read 120 s of inactivity) instead of `fetch`, which has only one
-  deadline. Connection pooling is not reproduced (one connection per call).
-- A JSON float `webBindPort` (8765.0) is rejected as in Python only on Node
-  21+, which gives JSON.parse revivers the source text; Node 18-20 accept it.
-- `ANKI_DECISIONS_FILE` is normalised like `PurePosixPath`; on Windows,
-  `path.win32.normalize` stands in for `WindowsPath`.
-- The HTTP transport checks Host, Origin and Content-Type itself, with
-  Python's patterns and status codes (400/421/403), not the Node SDK's
-  hostname-only check.
+- Every AnkiConnect request sends `"version": 6`.
+- The client uses `node:http` with per-phase timeouts (connect 5 s, write 30 s,
+  read 120 s of inactivity) rather than `fetch`, which has one deadline.
+- A JSON float `webBindPort` (8765.0) is rejected only on Node 21+, which gives
+  JSON.parse revivers the source text; Node 18-20 accept it.
+- The streamable HTTP transport (`ANKI_MCP_TRANSPORT=http`) checks Host, Origin
+  and Content-Type itself (400/421/403), not only the hostname.

@@ -3,8 +3,8 @@
  * tool module's tools. Port of the FastMCP setup in server.py and main.py's
  * module imports.
  *
- * Seam: each module under src/tools exports `register(server, ctx)`; porters only
- * touch their own module. See PORT_PLAN.md.
+ * Seam: each module under src/tools exports `register(server, ctx)`; a change usually
+ * touches only its own module.
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ListPromptsRequestSchema } from "@modelcontextprotocol/sdk/types.js";

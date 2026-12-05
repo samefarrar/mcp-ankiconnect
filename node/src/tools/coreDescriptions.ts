@@ -1,7 +1,4 @@
-/**
- * Tool descriptions copied from test/fixtures/python-spec.json (the Python
- * docstrings as FastMCP sends them). Generated; the parity test guards them.
- */
+/** Descriptions of the core tools, as sent in tools/list. */
 export const DESCRIPTIONS = {
   num_cards_due_today: "Get the number of cards due today, overdue and learning cards included, with an optional deck filter.",
   list_decks_and_notes: "Get all decks (excluding specified patterns) and note types with their fields.",
