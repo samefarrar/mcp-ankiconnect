@@ -230,7 +230,7 @@ it on GitHub and add that repository as a marketplace in the Claude app.
 
 This repository is also a Claude Code plugin, `ankiconnect`, and its own
 marketplace. Installing it gives you the MCP server (the committed Node build
-in `node/dist`, so tools and skills always match) plus three skills:
+in `node/dist`, so tools and skills always match) plus five skills:
 
 - `card-writing`: note types, cloze engineering, the approve-then-add workflow
   and the review cycle.
@@ -239,6 +239,10 @@ in `node/dist`, so tools and skills always match) plus three skills:
 - `due-card-redesign`: triage a batch of due, red-flagged or leech cards with
   parallel subagents, agree verdicts and redesigns in chat, apply them, carry
   scheduling over with `copy_scheduling`, and log verdicts so the rules improve.
+- `filtered-deck`: choose cards for a session, tag them, and hand over the search
+  for Tools > Create Filtered Deck (AnkiConnect cannot create filtered decks).
+- `image-occlusion`: turn a labelled diagram into one native Image Occlusion
+  note, placing boxes by eye and checking them on a preview first.
 
 ```
 /plugin marketplace add samefarrar/mcp-ankiconnect
