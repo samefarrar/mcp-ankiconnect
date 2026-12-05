@@ -11,6 +11,8 @@ import base64
 import binascii
 import json
 import logging
+import os
+import time
 from datetime import date, datetime, timedelta
 from pathlib import PurePosixPath
 from typing import Any, NotRequired
@@ -194,6 +196,9 @@ async def create_deck(deck: str) -> str:
     return f"Deck '{name}' is ready (ID {deck_id})."
 
 
+_last_sync = float("-inf")  # per process; ANKI_SYNC_COOLDOWN seconds, 0 = always sync
+
+
 @mcp.tool(annotations=NETWORK)
 @handle_anki_connection_error
 async def sync() -> str:
@@ -203,8 +208,13 @@ async def sync() -> str:
     included, and again afterwards. The user must be logged in to AnkiWeb in
     Anki.
     """
+    global _last_sync
+    cooldown = float(os.environ.get("ANKI_SYNC_COOLDOWN", "0"))
+    if cooldown and time.monotonic() - _last_sync < cooldown:
+        return "Synced moments ago; skipped."
     async with get_anki_client() as anki:
         await anki.sync()
+    _last_sync = time.monotonic()
     return "Sync with AnkiWeb complete."
 
 

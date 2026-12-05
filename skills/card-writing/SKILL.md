@@ -39,7 +39,8 @@ If the user has no preferred deck, ask once and reuse the answer for the session
    rewording, re-run the pre-flight on every changed card, and show the revised set when the changes
    are extensive.
 5. **Add** with `add_notes` (or `add_note` for one). Done when every approved card is either added
-   or reported with its failure (a duplicate, a missing model, Anki unreachable).
+   or reported with its failure (a duplicate, a missing model, Anki unreachable). After a batch of
+   writes, call `sync` so other devices see the change.
 
 For "fix this card", `get_gui_context` returns the card on screen or the notes selected in the
 browser.

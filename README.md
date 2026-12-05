@@ -85,6 +85,15 @@ on), so clients can auto-approve reads and gate destructive calls.
 | `ANKI_APP_PATH` | `Anki` (macOS), `anki` (Linux) | App name, `.app` path or executable used to open Anki. |
 | `ANKI_LAUNCH_TIMEOUT` | `30` | Seconds to wait for AnkiConnect to answer after opening Anki. |
 | `ANKI_DAY_ROLLOVER_HOUR` | `4` | Hour at which Anki starts a new day. |
+| `ANKI_CONNECT_API_KEY` | unset | Sent as AnkiConnect's `key`; set it when AnkiConnect has an `apiKey`. |
+| `ANKI_TOOLS` | `all` | `safe` drops `delete_notes`; `read` keeps read-only tools plus `sync`. A filter for honest agents, not a security boundary. |
+| `ANKI_WRITE_LOG` | unset | JSONL file that records the old note or card state before field edits, tag changes, answered cards, rescheduling, deck moves and flag or scheduling copies, so they can be put back. |
+| `ANKI_SYNC_COOLDOWN` | `0` | Seconds during which a second `sync` call is skipped (per server process). |
+
+**Anki on another machine.** Set `ANKI_CONNECT_URL` to its address (for example
+`http://172.17.0.1:8811`) and `ANKI_CONNECT_API_KEY` to the add-on's `apiKey`. Auto-launch is
+skipped for non-local URLs. Never expose AnkiConnect to the internet: bind it to a private
+interface and keep the key set.
 
 **Opening Anki automatically.** When Anki is closed, the first tool call opens
 it without taking focus (`open -g -a Anki` on macOS, a detached `anki` on
