@@ -1,11 +1,10 @@
 ---
 name: card-writing
-description: "Anki card mechanics with the ankiconnect tools: making and adding cards, choosing Basic or Cloze, searching the collection, and running a review. Pair with card-judgement for card quality."
+description: "Anki card mechanics with the ankiconnect tools: note types, adding cards, searching the collection and running a review. Use when making cards (from notes, lectures or questions) or reviewing due cards in chat."
 ---
 
 # Writing and reviewing Anki cards
 
-This skill is the mechanics: note types, the approve-then-add workflow, formatting and reviews.
 Card quality lives in **card-judgement**, the single checklist every card passes. A preference
 the user asked you to remember, or a personal conventions skill when loaded, sets the deck, note
 types and tags in place of the defaults here.
@@ -50,9 +49,11 @@ browser.
 
 1. `num_cards_due_today` for the count; `fetch_due_cards_for_review` with a sensible `limit`
    (`today_only=false` pulls in cards due soon).
-2. Show each question, wait for the user's answer, then reveal the answer.
-3. Send `{card_id, rating}` pairs (`wrong`, `hard`, `good`, `easy`) in batches with
-   `submit_reviews`. Ratings reschedule cards and cannot be undone here.
+2. Show each question, wait for the user's answer, then reveal the answer and agree a rating
+   (`wrong`, `hard`, `good`, `easy`).
+3. Send `{card_id, rating}` pairs in batches with `submit_reviews`. Ratings reschedule cards, so
+   send only ratings the user has agreed. Done when every card shown has a submitted rating or the
+   user has stopped, and you have told them how many remain.
 
 A badly designed card met in review goes to the **due-card-redesign** skill.
 

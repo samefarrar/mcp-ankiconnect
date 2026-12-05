@@ -9,8 +9,8 @@ Each input note has `nid`, `model`, `fields` (cleaned; images appear as `[image:
 `classification` (issues and reason from triage), `user_comment` (the user's own instruction: obey it
 literally; it overrides everything) and `lapses`. "Make into a front/back" means Basic, "redesign as a
 cloze" means Cloze, and "split" means several notes; "suspend" and "delete" never reach you, because
-they are actions the main session takes. In rework mode it also has `rejected_proposal`,
-`user_rejection_comment` and `earlier_rejections`: fix what was named, then re-run the whole
+they are actions the main session takes. In rework mode it also has `previous_proposal`,
+`rework_comment` and `earlier_reworks`: fix what was named, then re-run the whole
 checklist, because one named clue usually means there are others.
 
 ## Style defaults
