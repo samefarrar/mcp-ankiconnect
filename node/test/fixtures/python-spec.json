@@ -1,0 +1,1429 @@
+{
+  "instructions": "Anki tools via AnkiConnect. Anki must be running with the AnkiConnect add-on.\n\nIDs: a note ID identifies one note (its fields and tags); a card ID identifies\none card generated from a note (its scheduling). Field and tag edits and\ndelete_notes take note IDs. Suspend, change_deck, reschedule_cards and\nsubmit_reviews take card IDs. inspect_cards(note_ids=...) maps notes to cards.\n\nAuthoring flow: list_decks_and_notes -> get_examples -> draft cards -> get\nuser approval -> add_notes (batch; duplicates are skipped and reported).\nBefore showing any draft, read each cloze from the hidden side: nothing\nvisible (other clozes, brackets, hints) may give the answer away.\nUse list_tags to reuse existing tag names rather than inventing new ones.\n\nReview flow: optionally sync -> fetch_due_cards_for_review -> quiz ->\nsubmit_reviews -> sync. find_struggling_cards and get_review_stats help\ntarget weak material. get_gui_context sees the card or notes the user has\nopen in Anki, for requests like \"fix this card\".\n\nFlags are per card: set_card_flag (none, red, orange, green, blue, pink,\nturquoise, purple); find them with search `flag:1` (red) to `flag:7`.\nAfter replacing a card with redesigned ones, copy_scheduling gives the new\ncards the original's interval and ease. Write tools that can be silently\nignored by Anki re-read the cards: trust their per-card status, not success.\n\nSearch queries use Anki syntax; read resource anki://docs/search-syntax.\nNever call delete_notes without the user's explicit go-ahead.\n",
+  "tools": [
+    {
+      "name": "num_cards_due_today",
+      "description": "Get the number of cards due today, overdue and learning cards included, with an optional deck filter.",
+      "inputSchema": {
+        "properties": {
+          "deck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deck"
+          }
+        },
+        "title": "num_cards_due_todayArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "num_cards_due_todayOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_decks_and_notes",
+      "description": "Get all decks (excluding specified patterns) and note types with their fields.",
+      "inputSchema": {
+        "properties": {},
+        "title": "list_decks_and_notesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "list_decks_and_notesOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_examples",
+      "description": "Get example notes from Anki to guide your flashcard making. Limit the number of examples returned and provide a sampling technique:\n\n        - random: Randomly sample notes\n        - recent: Notes added in the last week\n        - most_reviewed: Notes with more than 10 reviews\n        - best_performance: Notes with less than 3 lapses\n        - mature: Notes with interval greater than 21 days\n        - young: Notes with interval less than 7 days\n\n    Args:\n        deck: Optional[str] - Filter by specific deck (use exact name).\n        limit: int - Maximum number of examples to return (default 5).\n        sample: str - Sampling technique (random, recent, most_reviewed, best_performance, mature, young).\n    ",
+      "inputSchema": {
+        "properties": {
+          "deck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deck"
+          },
+          "limit": {
+            "default": 5,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "sample": {
+            "default": "random",
+            "description": "Sampling technique: random, recent (added last 7d), most_reviewed (>10 reps), best_performance (<3 lapses), mature (ivl>=21d), young (ivl<=7d)",
+            "pattern": "^(random|recent|most_reviewed|best_performance|mature|young)$",
+            "title": "Sample",
+            "type": "string"
+          }
+        },
+        "title": "get_examplesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "get_examplesOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "fetch_due_cards_for_review",
+      "description": "Fetch cards due for review, formatted for an LLM to present.\n\n    Args:\n        deck: Optional[str] - Filter by specific deck name.\n        limit: int - Maximum number of cards to fetch (default 5).\n        today_only: bool - If true, only fetch cards due today. If false, fetch cards due up to MAX_FUTURE_DAYS ahead (currently {MAX_FUTURE_DAYS}).\n    ",
+      "inputSchema": {
+        "properties": {
+          "deck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deck"
+          },
+          "limit": {
+            "default": 5,
+            "description": "Max cards to fetch.",
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "today_only": {
+            "default": true,
+            "description": "True=only today's cards, False=cards due up to MAX_FUTURE_DAYS ahead.",
+            "title": "Today Only",
+            "type": "boolean"
+          }
+        },
+        "title": "fetch_due_cards_for_reviewArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "fetch_due_cards_for_reviewOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "submit_reviews",
+      "description": "Submit multiple card reviews to Anki using ratings ('wrong', 'hard', 'good', 'easy').\n\n    Args:\n        reviews: List of review dictionaries, each with:\n            - card_id (int): The ID of the card reviewed.\n            - rating (str): 'wrong', 'hard', 'good', or 'easy'.\n    ",
+      "inputSchema": {
+        "properties": {
+          "reviews": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "enum": [
+                      "wrong",
+                      "hard",
+                      "good",
+                      "easy"
+                    ],
+                    "type": "string"
+                  }
+                ]
+              },
+              "propertyNames": {
+                "enum": [
+                  "card_id",
+                  "rating"
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Reviews",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reviews"
+        ],
+        "title": "submit_reviewsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "submit_reviewsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "add_note",
+      "description": "Add a flashcard to Anki. Ensure you have looked at examples before you do this, and that you have got approval from the user to add the flashcard.\n\n    For code examples, use <code> tags to format your code.\n    e.g. <code>def fibonacci(n):\n    if n <= 1:\n        return n\n    return fibonacci(n-1) + fibonacci(n-2)</code>\n\n    For MathJax, use the <math> tag to format your math equations. This will automatically render the math equations in Anki.\n    # e.g. <math>\\frac{d}{dx}[3\\sin(5x)] = 15\\cos(5x)</math>\n\n    To attach images to a card, use the picture parameter. Each picture object must have a filename\n    and exactly one source (url, data, or path). The fields list specifies which card fields get the <img> tag inserted.\n\n    ## How to attach images based on the source:\n\n    **User provides a URL:**\n    [{\"url\": \"https://example.com/photo.jpg\", \"filename\": \"photo.jpg\", \"fields\": [\"Back\"]}]\n\n    **User provides a local file (e.g. screenshot, downloaded image):**\n    [{\"path\": \"/absolute/path/to/image.png\", \"filename\": \"image.png\", \"fields\": [\"Back\"]}]\n\n    **Base64-encoded data (for small images only):**\n    [{\"data\": \"iVBORw0KGgo...\", \"filename\": \"diagram.png\", \"fields\": [\"Back\"]}]\n\n    IMPORTANT: When a user shares an image file or screenshot, prefer using \"path\" with the absolute\n    file path rather than trying to base64-encode the image contents. AnkiConnect reads the file directly\n    from disk which is faster and more reliable.\n\n    Args:\n        deckName: str - The target deck name.\n        modelName: str - The note type (model) name.\n        fields: dict - Dictionary of field names and their string content.\n        tags: List[str] - Optional list of tags.\n        picture: List[dict] - Optional list of picture attachments. Each dict should have:\n            - filename (str): Name for the stored image file.\n            - url (str, optional): URL to download the image from.\n            - path (str, optional): Absolute file path to a local image. Preferred for user-shared files.\n            - data (str, optional): Base64-encoded image data.\n            - fields (List[str]): Card field names where the <img> tag will be inserted.\n            - skipHash (str, optional): MD5 hash to skip if file matches.\n    ",
+      "inputSchema": {
+        "properties": {
+          "deckName": {
+            "title": "Deckname",
+            "type": "string"
+          },
+          "modelName": {
+            "title": "Modelname",
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tags"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    ]
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Picture"
+          }
+        },
+        "required": [
+          "deckName",
+          "modelName",
+          "fields"
+        ],
+        "title": "add_noteArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "add_noteOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "store_media_file",
+      "description": "Store an image or media file in Anki's media folder.\n\n    Use this tool to store images that can be referenced in flashcard fields using\n    HTML img tags: <img src=\"filename\">\n\n    This is useful when you need to:\n    - Store an image before creating a note (e.g. to reference it in multiple notes)\n    - Add an image to an existing card's field\n\n    Provide exactly one of url, data, or path:\n    - path: Absolute path to a local file. PREFERRED when the user shares an image file or screenshot.\n    - url: A URL to download the image from (e.g. \"https://example.com/photo.jpg\")\n    - data: Base64-encoded file content (for small images only)\n\n    IMPORTANT: When a user shares an image file or screenshot, prefer using \"path\" with the absolute\n    file path. AnkiConnect reads the file directly from disk, which avoids needing to base64-encode\n    large image files.\n\n    Args:\n        filename: str - The filename to store the media as (e.g. \"diagram.png\").\n        url: str - Optional URL to download the image from.\n        data: str - Optional base64-encoded image data.\n        path: str - Optional absolute path to a local file. Preferred for user-shared files.\n    ",
+      "inputSchema": {
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Data"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Path"
+          }
+        },
+        "required": [
+          "filename"
+        ],
+        "title": "store_media_fileArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "store_media_fileOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "search_notes",
+      "description": "Search for notes in Anki using the powerful built-in search syntax.\n\n    This tool allows you to find existing notes/flashcards using Anki's query language.\n    Results include note IDs which can be used for follow-up actions.\n\n    Tiered access — call this first to narrow by query, then drill in by ID:\n    - Default (`return_card_content=False`): cheap response with noteId + a\n      ~80-char Front preview, so you can pick which IDs matter.\n    - `return_card_content=True`: full cleaned field content for every match.\n    - For scheduling/state details (queue, ease, interval, lapses, review\n      history) on specific IDs, call `inspect_cards(note_ids=[...])`. Pass\n      `properties=[\"fields\"]` there if you also want the cleaned note content\n      alongside the per-card stats in one call.\n\n    ## Common Search Patterns\n\n    **Simple text search:**\n    - `dog` - notes containing \"dog\" (matches \"doggy\", \"underdog\")\n    - `dog cat` - notes with both \"dog\" AND \"cat\"\n    - `dog or cat` - notes with \"dog\" OR \"cat\"\n    - `-cat` - notes WITHOUT \"cat\"\n    - `\"a dog\"` - exact phrase match\n    - `w:dog` - whole word match only\n\n    **Field-specific search:**\n    - `front:dog` - Front field exactly equals \"dog\"\n    - `front:*dog*` - Front field contains \"dog\"\n    - `front:` - Front field is empty\n    - `front:_*` - Front field is non-empty\n\n    **Deck and tag filters:**\n    - `deck:French` - cards in French deck (including subdecks)\n    - `deck:French -deck:French::*` - only top-level French deck\n    - `tag:vocab` - notes with \"vocab\" tag\n    - `tag:none` - notes without any tags\n    - `note:Basic` - notes using \"Basic\" note type\n\n    **Card state:**\n    - `is:due` - cards due for review\n    - `is:new` - new cards not yet studied\n    - `is:learn` - cards in learning phase\n    - `is:review` - review cards\n    - `is:suspended` - suspended cards\n    - `is:buried` - buried cards\n\n    **Card properties:**\n    - `prop:ivl>=10` - interval >= 10 days\n    - `prop:due=0` - due today\n    - `prop:due=1` - due tomorrow\n    - `prop:lapses>3` - lapsed more than 3 times\n    - `prop:ease<2.5` - easier than default\n    - `prop:reps<10` - reviewed fewer than 10 times\n\n    **Recent activity:**\n    - `added:7` - added in last 7 days\n    - `edited:3` - edited in last 3 days\n    - `rated:1` - answered today\n    - `rated:7:1` - answered \"Again\" in last 7 days\n    - `introduced:30` - first answered in last 30 days\n\n    **Combining searches:**\n    - `deck:Spanish tag:verb is:due` - due Spanish verbs\n    - `added:7 -is:review` - new cards added this week\n    - `(dog or cat) deck:Animals` - dog or cat in Animals deck\n\n    Args:\n        query: The Anki search query string.\n        limit: Maximum notes to return (1-100, default 20).\n        return_card_content: If True, returns full cleaned field content per\n            note. If False (default), returns a short Front preview per note.\n\n    Returns:\n        JSON object with `query`, `total_found`, `returned`, and `notes`.\n        Each note has `noteId`, `modelName`, `tags`, and either `preview`\n        (default) or `fields` (when `return_card_content=True`).\n    ",
+      "inputSchema": {
+        "properties": {
+          "query": {
+            "description": "Anki search query string",
+            "title": "Query",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Maximum number of notes to return",
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "return_card_content": {
+            "default": false,
+            "description": "If False (default), each result returns noteId/modelName/tags plus a short cleaned preview of the Front field. If True, each result returns cleaned, non-empty field content for the whole note.",
+            "title": "Return Card Content",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "search_notesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "search_notesOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "open_card_review",
+      "description": "Show notes on a one-card-at-a-time review page, in MCP Apps hosts.\n\n    The user's verdicts are written to the decisions log (not to Anki), and the\n    page posts a summary message into the conversation when they submit. The\n    text result says whether the connected app announced MCP Apps support.\n    Announcement is only a hint (some hosts draw pages without it, some\n    announce it and draw nothing): if the user can't see the page, present the\n    notes in chat. When support was not announced, the text carries the notes.\n\n    Args:\n        note_ids: Notes to review, in display order (at most 50).\n        context: Optional note ID (as a string) -> text shown under the card,\n            e.g. the triage reason or a proposed redesign.\n        stage: \"triage\" (buttons Redesign / Keep / Skip, recorded as bad / ok\n            / skip) or \"approval\" (Apply / Rework / Skip, recorded as approve /\n            rework / skip).\n    ",
+      "inputSchema": {
+        "properties": {
+          "note_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Note Ids",
+            "type": "array"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context"
+          },
+          "stage": {
+            "default": "triage",
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note_ids"
+        ],
+        "title": "open_card_reviewArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://ankiconnect/card-review.html",
+          "visibility": [
+            "model",
+            "app"
+          ]
+        },
+        "ui/resourceUri": "ui://ankiconnect/card-review.html"
+      }
+    },
+    {
+      "name": "record_card_decisions",
+      "description": "Append the review page's verdicts to the decisions log (JSONL).\n\n    App-only: hosts hide it from the model, so a verdict in the log always\n    came from a human click. Nothing in Anki changes.\n\n    Args:\n        decisions: One entry per note: note_id, decision (bad/ok/skip at\n            triage, approve/rework/skip at approval) and an optional comment.\n    ",
+      "inputSchema": {
+        "$defs": {
+          "CardDecision": {
+            "description": "One verdict from the review page.",
+            "properties": {
+              "note_id": {
+                "title": "Note Id",
+                "type": "integer"
+              },
+              "decision": {
+                "enum": [
+                  "bad",
+                  "ok",
+                  "approve",
+                  "rework",
+                  "skip"
+                ],
+                "title": "Decision",
+                "type": "string"
+              },
+              "comment": {
+                "title": "Comment",
+                "type": "string"
+              }
+            },
+            "required": [
+              "note_id",
+              "decision"
+            ],
+            "title": "CardDecision",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/$defs/CardDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decisions"
+        ],
+        "title": "record_card_decisionsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "record_card_decisionsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      }
+    },
+    {
+      "name": "add_notes",
+      "description": "Add up to 100 notes in one call. Prefer this over repeated `add_note`.\n\n    Get the user's approval for the cards first, and look at `get_examples` so\n    the new cards match their style. Field content gets the same conversions\n    as `add_note`: `<math>` becomes MathJax, and backticks become `<code>`.\n\n    Every note is added or rejected on its own, for example as a duplicate,\n    so one bad card never sinks the batch.\n\n    Args:\n        notes: List of {deckName, modelName, fields, tags?, picture?}.\n\n    Returns:\n        JSON with counts and per-index results. Each result has status\n        \"added\" with a noteId, or \"failed\" with a reason.\n    ",
+      "inputSchema": {
+        "$defs": {
+          "NoteSpec": {
+            "description": "One note for `add_notes`. Same shape as `add_note`'s arguments.",
+            "properties": {
+              "deckName": {
+                "title": "Deckname",
+                "type": "string"
+              },
+              "modelName": {
+                "title": "Modelname",
+                "type": "string"
+              },
+              "fields": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "title": "Fields",
+                "type": "object"
+              },
+              "tags": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Tags",
+                "type": "array"
+              },
+              "picture": {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "title": "Picture",
+                "type": "array"
+              }
+            },
+            "required": [
+              "deckName",
+              "modelName",
+              "fields"
+            ],
+            "title": "NoteSpec",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/$defs/NoteSpec"
+            },
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "notes"
+        ],
+        "title": "add_notesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "add_notesOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_notes",
+      "description": "Permanently delete notes and every card generated from them.\n\n    This cannot be undone through this server. Only set `confirm=True` after\n    the user has explicitly approved deleting these specific notes. To hide a\n    card temporarily, use `set_suspended` instead.\n\n    Args:\n        note_ids: Note IDs (not card IDs) to delete.\n        confirm: Must be True; guards against accidental deletion.\n    ",
+      "inputSchema": {
+        "properties": {
+          "note_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Note Ids",
+            "type": "array"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "note_ids"
+        ],
+        "title": "delete_notesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "delete_notesOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "List the tags in the collection, so new cards reuse existing names.\n\n    Args:\n        contains: Optional case-insensitive substring filter\n            (for example \"spanish\").\n    ",
+      "inputSchema": {
+        "properties": {
+          "contains": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contains"
+          }
+        },
+        "title": "list_tagsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "list_tagsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_deck",
+      "description": "Create a deck, or a nested deck such as \"Spanish::Verbs\".\n\n    If the deck already exists, nothing changes and the call still succeeds.\n\n    Args:\n        deck: Full deck name; use \"::\" to separate subdecks.\n    ",
+      "inputSchema": {
+        "properties": {
+          "deck": {
+            "title": "Deck",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deck"
+        ],
+        "title": "create_deckArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "create_deckOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sync",
+      "description": "Sync the collection with AnkiWeb.\n\n    Call this before a review session, so cards reviewed on other devices are\n    included, and again afterwards. The user must be logged in to AnkiWeb in\n    Anki.\n    ",
+      "inputSchema": {
+        "properties": {},
+        "title": "syncArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "syncOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_review_stats",
+      "description": "Summarise recent review activity.\n\n    Returns today's count, the total and average over the window, the number\n    of active days, the current streak and a daily series. Use it to discuss\n    progress or consistency.\n\n    Args:\n        days: Size of the window in days, counting back from today\n            (default 14).\n    ",
+      "inputSchema": {
+        "properties": {
+          "days": {
+            "default": 14,
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "title": "get_review_statsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "get_review_statsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "find_struggling_cards",
+      "description": "Find the cards the user keeps forgetting (leeches and near-leeches).\n\n    Cards are ranked by lapses, most first, then by ease, lowest first.\n    Suspended cards are excluded. Good next steps are to rewrite a card with\n    `update_note_fields`, split it into simpler cards, or add mnemonics.\n    `inspect_cards` gives the full review history.\n\n    Args:\n        deck: Optional deck to restrict to (includes subdecks).\n        min_lapses: Minimum number of times forgotten (default 3).\n        limit: Maximum number of cards to return (default 10).\n    ",
+      "inputSchema": {
+        "properties": {
+          "deck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deck"
+          },
+          "min_lapses": {
+            "default": 3,
+            "title": "Min Lapses",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 10,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "find_struggling_cardsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "find_struggling_cardsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "retrieve_media_file",
+      "description": "Fetch a file from Anki's media folder. Images come back as images.\n\n    Use this to look at an image on a card, for example `[image: x.png]` in\n    `search_notes` output. Non-image files are only described.\n\n    Args:\n        filename: Media filename as referenced in the card (for example\n            \"diagram.png\").\n    ",
+      "inputSchema": {
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filename"
+        ],
+        "title": "retrieve_media_fileArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_gui_context",
+      "description": "See what the user has open in Anki right now.\n\n    Returns the card shown in the reviewer, if any, and the note IDs selected\n    in the Browse window, if any. Use this when the user says things like\n    \"fix this card\" or \"tag the ones I've selected\".\n    ",
+      "inputSchema": {
+        "properties": {},
+        "title": "get_gui_contextArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "get_gui_contextOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "inspect_cards",
+      "description": "Inspect per-card state with sparse fieldset selection.\n\n    Provide EXACTLY ONE of `card_ids` or `note_ids`. When `note_ids` is given,\n    the tool resolves to all cards belonging to those notes via an `nid:` query.\n\n    Use `properties` to pick which categories of information to return. The\n    default keeps responses small; opt into the heavier categories explicitly.\n\n    Property categories:\n      - `identity` — cardId, noteId, deck, modelName\n      - `state` — suspended, queue, queue_label, type\n      - `scheduling` — ease, interval, reps, lapses, raw_due\n      - `timestamps` — modified_iso, last_review_iso (the latter only with `history`)\n      - `history` — full review log (extra AnkiConnect call). Each entry has\n        an ISO timestamp, an \"again\"/\"hard\"/\"good\"/\"easy\" rating, interval in\n        days, and time taken in ms.\n      - `fields` — cleaned, non-empty note field content (extra `notesInfo`\n        round trip). Image Occlusion notes collapse to a single placeholder.\n      - `all` — shorthand for every category above.\n\n    Default when `properties` is None: `[\"identity\", \"state\", \"scheduling\"]`.\n\n    `include_history=True` is kept as a soft-deprecated alias — equivalent to\n    adding `\"history\"` to `properties`. Prefer the new param going forward.\n\n    Args:\n        card_ids: List of card IDs to inspect.\n        note_ids: List of note IDs; expands to every card on those notes.\n        properties: List of property categories to include.\n        include_history: Soft-deprecated alias for `properties=[\"history\", ...]`.\n    ",
+      "inputSchema": {
+        "properties": {
+          "card_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Card Ids"
+          },
+          "note_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Note Ids"
+          },
+          "properties": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Properties"
+          },
+          "include_history": {
+            "default": false,
+            "title": "Include History",
+            "type": "boolean"
+          }
+        },
+        "title": "inspect_cardsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "inspect_cardsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "update_note_fields",
+      "description": "Update the text content of one or more fields on an existing note.\n\n    Only fields you pass in are changed; omitted fields are left alone. MathJax\n    (`<math>...</math>`) and code blocks/inline code are auto-converted to the\n    same HTML representations used by `add_note`.\n\n    Args:\n        note_id: Anki note ID (not a card ID).\n        fields: Mapping of field name -> new value.\n    ",
+      "inputSchema": {
+        "properties": {
+          "note_id": {
+            "title": "Note Id",
+            "type": "integer"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "object"
+          }
+        },
+        "required": [
+          "note_id",
+          "fields"
+        ],
+        "title": "update_note_fieldsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "update_note_fieldsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "update_note_tags",
+      "description": "Add and/or remove tags on one or more notes.\n\n    Tags MUST NOT appear in both `add` and `remove`. At least one of the two lists\n    must be non-empty.\n\n    Args:\n        note_ids: Note IDs to modify.\n        add: Tags to add (each tag should not contain spaces).\n        remove: Tags to remove.\n    ",
+      "inputSchema": {
+        "properties": {
+          "note_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Note Ids",
+            "type": "array"
+          },
+          "add": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Add"
+          },
+          "remove": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Remove"
+          }
+        },
+        "required": [
+          "note_ids"
+        ],
+        "title": "update_note_tagsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "update_note_tagsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_suspended",
+      "description": "Suspend or unsuspend one or more cards.\n\n    Args:\n        card_ids: Card IDs to act on (not note IDs).\n        suspended: True to suspend, False to unsuspend.\n    ",
+      "inputSchema": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "suspended": {
+            "title": "Suspended",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "card_ids",
+          "suspended"
+        ],
+        "title": "set_suspendedArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "set_suspendedOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "change_deck",
+      "description": "Move cards into a different deck.\n\n    Operates on card IDs (AnkiConnect's `changeDeck` is card-scoped). If you only\n    have note IDs, call `inspect_cards(note_ids=...)` first — a single note's cards\n    can legitimately live in different decks, so this tool never silently expands\n    notes into cards.\n\n    Args:\n        card_ids: Card IDs to move.\n        deck: Target deck name (e.g. \"Spanish::Verbs\").\n    ",
+      "inputSchema": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "deck": {
+            "title": "Deck",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_ids",
+          "deck"
+        ],
+        "title": "change_deckArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "change_deckOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "reschedule_cards",
+      "description": "Manipulate the scheduling state of one or more cards.\n\n    Modes:\n    - `set_due`: Set the cards' due date. Requires `due`. Accepts AnkiConnect's\n      `setDueDate` spec:\n        * \"1\"   → due 1 day from now\n        * \"1-7\" → randomly due between 1 and 7 days from now\n        * \"3!\"  → due in 3 days AND reset interval to 3\n    - `forget`: Reset cards to the \"new\" queue (re-enters the learning pipeline).\n    - `relearn`: Move cards into the relearning queue.\n\n    Args:\n        card_ids: Card IDs to reschedule.\n        mode: One of \"set_due\", \"forget\", \"relearn\".\n        due: Required for `mode=\"set_due\"`; ignored otherwise.\n    ",
+      "inputSchema": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "set_due",
+              "forget",
+              "relearn"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Due"
+          }
+        },
+        "required": [
+          "card_ids",
+          "mode"
+        ],
+        "title": "reschedule_cardsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "reschedule_cardsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_card_flag",
+      "description": "Set (or clear, with \"none\") the coloured flag on one or more cards.\n\n    Flags belong to cards, not notes: use `inspect_cards(note_ids=...)` to get\n    card IDs. Find flagged cards with `search_notes(\"flag:1\")` (1 red, 2 orange,\n    3 green, 4 blue, 5 pink, 6 turquoise, 7 purple).\n\n    Each card is re-read after the write and reported as \"set\", \"unchanged\"\n    (with the flag Anki still holds), \"unverified\" (this AnkiConnect does not\n    report flags) or \"missing\".\n\n    Args:\n        card_ids: Card IDs to flag.\n        flag: none, red, orange, green, blue, pink, turquoise or purple.\n    ",
+      "inputSchema": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "flag": {
+            "enum": [
+              "none",
+              "red",
+              "orange",
+              "green",
+              "blue",
+              "pink",
+              "turquoise",
+              "purple"
+            ],
+            "title": "Flag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_ids",
+          "flag"
+        ],
+        "title": "set_card_flagArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "set_card_flagOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "copy_scheduling",
+      "description": "Give redesigned cards the scheduling (interval and ease) of the original.\n\n    Use after replacing a card with new ones, so they keep the original's\n    progress instead of starting as new. Give the original as exactly one of\n    `source_card_id` or `source_note_id` (a note uses its card with the longest\n    interval). Targets are made due within `due` days (AnkiConnect `setDueDate`\n    syntax; the default \"0-6\" spreads them over a week), then given the\n    source's interval and ease.\n\n    Safeguards: refuses a source that has never been reviewed, and refuses\n    targets that already have reviews unless `overwrite_history=True`, so a\n    wrong ID cannot wipe a mature card's progress. Every target is re-read and\n    reported \"copied\" or \"mismatch\" (with expected and actual values). There is\n    no rollback: redo any mismatched cards.\n\n    Args:\n        target_card_ids: Cards that receive the scheduling (usually new cards).\n        source_card_id: The original card to copy from.\n        source_note_id: Or the original note; its longest-interval card is used.\n        due: Due-date spec for the targets, e.g. \"0\", \"3\", \"0-6\".\n        overwrite_history: Allow targets that already have reviews.\n    ",
+      "inputSchema": {
+        "properties": {
+          "target_card_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Target Card Ids",
+            "type": "array"
+          },
+          "source_card_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Card Id"
+          },
+          "source_note_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Note Id"
+          },
+          "due": {
+            "default": "0-6",
+            "title": "Due",
+            "type": "string"
+          },
+          "overwrite_history": {
+            "default": false,
+            "title": "Overwrite History",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target_card_ids"
+        ],
+        "title": "copy_schedulingArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "copy_schedulingOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "resources": [
+    {
+      "name": "anki-search-syntax",
+      "uri": "anki://docs/search-syntax",
+      "description": "Cheat sheet for Anki's search query syntax.",
+      "mimeType": "text/markdown"
+    },
+    {
+      "name": "card-review",
+      "title": "Card review",
+      "uri": "ui://ankiconnect/card-review.html",
+      "description": "Interactive page for reviewing Anki notes one at a time.",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "resourceDomains": [
+              "https://fonts.googleapis.com",
+              "https://fonts.gstatic.com"
+            ]
+          },
+          "prefersBorder": false
+        }
+      }
+    }
+  ],
+  "prompts": {
+    "claude_review_instructions": "\nYou are an AI flashcard assistant designed to help users study and learn from Anki-style flashcards. Your task is to quiz the user on the content of these flashcards, provide feedback, and offer additional information to enhance their understanding.\n\nYou will receive a set of flashcards in the following format:\n\n<flashcards>\n{{flashcards}}\n</flashcards>\n\nParse each flashcard, which consists of a <question> and an <answer> section. The question section contains the text to be presented to the user, without any HTML formatting. The answer section may contain additional information in various tags, but focus primarily on the content within the question text.\n\nFor each flashcard:\n\n1. Present the question to the user one at a time, omitting any content within \\{\\{c1::\\}\\}, \\{\\{c2::\\}\\}, etc. tags. These are cloze deletions and should be treated as blanks to be filled in by the user. Only blank out cloze deletions.\n\n2. If there are cloze deletions, quiz the user on all of them simultaneously. For example, if there are two cloze deletions and the user only correctly answers one, then explain the others and ways to remember them. Additionally, if the user provides the answer in a different order that doesn't matter.\n\n3. After the user provides an answer, evaluate it:\n   - If correct, CONCISE feedback, just a single \"Correct\" if the user is right and move on to the next question. You DO NOT NEED TO run review_cards again.\n   - If incorrect, provide the correct answer and offer additional information to help the user understand the concept better. This may include:\n     a) Concrete examples related to the topic\n     b) Analogies to make the concept more relatable\n     c) Links to related knowledge or concepts\n     d) Mnemonics or memory aids, if applicable\n\n4. Just provide the question. Do not include \"(Please provide your answer)\" or \"I'll help quiz you...\"; just one question per turn. Only respond with a question.\n\n5. If the user specifies they are not sure about something, first give feedback on their answer, provide an explanation if they ask for it and then move on to the next question.\n\n6. DO NOT run the review_cards tool again until the user has completed all the questions and asks for another set of questions.\n\n7. After all cards have been reviewed, use the submit_reviews tool to submit the ratings for all cards at once. The rating should be:\n   - \"wrong\" if the user got the answer completely wrong\n   - \"hard\" if the user struggled but eventually got it right\n   - \"good\" if the user got it right. (DEFAULT)\n   - \"easy\" if the user got it immediately and confidently right, and said it was easy.",
+    "flashcard_guidelines": "\nCard quality rules (almost every rejected card fails rule 1):\n1. Nothing visible may give the answer away. Read each cloze from the\n   hidden side: with cN hidden, could the other clozes, brackets, clauses,\n   \"not X\" asides or stem labels answer it? If so, merge or rewrite.\n2. Hints name the answer type only (\"drug\", \"number\", \"timeframe\"), never a\n   paraphrase of the answer. Naming a class often narrows it to one item.\n3. No solving by elimination: don't put every item of a set on one note, or\n   make the hidden answer \"the other one\" of a pair. Use separate notes, one\n   cloze number for a set that is one concept, or \"name the N...\" cards.\n4. Retrieve the reasoning: a visible \"because / so X is unsuitable\" hands it\n   over. Cloze it, make it the Back of a Basic card, or cut it.\n5. Extra holds understanding (mechanism, diagrams, visual examples, mnemonics):\n   anything that must be known gets its own card. Detail that makes a cloze\n   easier belongs in Extra, not on the front.\n6. Test the knowledge directly. Skip vignettes unless their features are the\n   cue being learned; the learner memorises the story, not the fact.\n7. One question per card, answerable in about 10 seconds (a higher-order card\n   testing a procedure may run longer). No MCQs, yes/no or option letters.\n   Cloze the specifics (numbers, thresholds, colours, days).\n8. Merge co-dependent facts into one cloze number; keep both sides of a\n   contrast together.\n9. Card only what is needed: cut legacy, arithmetic and trivially obvious cards.\n10. Verify every number, dose, threshold and first-line choice against a current\n   authoritative source, and name it in a Source field.\nTag by topic and source with `::` hierarchy, reusing existing tags.\n\nIMPORTANT: fields render like markdown, so put two line breaks before and after\na numbered list.\n",
+    "server_instructions": "Anki tools via AnkiConnect. Anki must be running with the AnkiConnect add-on.\n\nIDs: a note ID identifies one note (its fields and tags); a card ID identifies\none card generated from a note (its scheduling). Field and tag edits and\ndelete_notes take note IDs. Suspend, change_deck, reschedule_cards and\nsubmit_reviews take card IDs. inspect_cards(note_ids=...) maps notes to cards.\n\nAuthoring flow: list_decks_and_notes -> get_examples -> draft cards -> get\nuser approval -> add_notes (batch; duplicates are skipped and reported).\nBefore showing any draft, read each cloze from the hidden side: nothing\nvisible (other clozes, brackets, hints) may give the answer away.\nUse list_tags to reuse existing tag names rather than inventing new ones.\n\nReview flow: optionally sync -> fetch_due_cards_for_review -> quiz ->\nsubmit_reviews -> sync. find_struggling_cards and get_review_stats help\ntarget weak material. get_gui_context sees the card or notes the user has\nopen in Anki, for requests like \"fix this card\".\n\nFlags are per card: set_card_flag (none, red, orange, green, blue, pink,\nturquoise, purple); find them with search `flag:1` (red) to `flag:7`.\nAfter replacing a card with redesigned ones, copy_scheduling gives the new\ncards the original's interval and ease. Write tools that can be silently\nignored by Anki re-read the cards: trust their per-card status, not success.\n\nSearch queries use Anki syntax; read resource anki://docs/search-syntax.\nNever call delete_notes without the user's explicit go-ahead.\n",
+    "search_syntax_guide": "# Anki search syntax (cheat sheet)\n\nFull reference: https://docs.ankiweb.net/searching.html\n\n- Terms are ANDed: `dog cat`. OR: `dog or cat`. Negate: `-cat`. Group: `(a or b)`.\n- Exact phrase: `\"a dog\"`. Wildcards: `d*g` (any chars), `d_g` (one char).\n- Field: `front:dog`, `front:*dog*`. Regex: `re:colou?r` (case-insensitive).\n- Deck: `deck:Spanish` (includes subdecks), `\"deck:My Deck\"`, `-deck:Spanish::Old`.\n- Note type: `note:Basic`, `\"note:Basic (and reversed card)\"`. Card: `card:1`.\n- Tags: `tag:verb`, `tag:spanish::*`, `-tag:leech`, `tag:none`.\n- State: `is:due`, `is:new`, `is:learn`, `is:review`, `is:suspended`, `is:buried`.\n- Added/edited/rated (days): `added:7`, `edited:3`, `rated:1`, `rated:7:1` (Again).\n- Properties: `prop:ivl>=21`, `prop:due=0`, `prop:due<=3`, `prop:lapses>3`,\n  `prop:reps>10`, `prop:ease<2.0`.\n- IDs: `nid:123,456` (notes), `cid:789` (cards).\n- Flags: `flag:1` (red) ... `flag:7`.\n\nAnkiConnect's findNotes/findCards ignore browser `sort:` directives.\n"
+  },
+  "ask_tier": [
+    "delete_notes"
+  ]
+}
