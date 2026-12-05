@@ -8,128 +8,149 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap">
 <style>
-  /* Neubrutalism: flat primary fills, 3-4px black borders, hard offset shadows,
-     sharp corners, press-down states. Text on every fill is black (AA on all
-     of them); white text appears only on black. The page itself stays
-     transparent on the host surface; everything sits in one paper panel. */
+  /* Quiet neubrutalism: sharp corners, solid outlines, flat fills and a hard
+     offset shadow, but drawn in the host's own colours (MCP Apps theme
+     variables, with fallbacks) so the panel sits calmly inside Claude.
+     Colour is kept for meaning: soft red/green decisions, amber cloze gaps. */
   :root {
-    --nb-yellow: #FFEB3B;
-    --nb-red: #FF5252;
-    --nb-blue: #2196F3;
-    --nb-black: #000000;
-    --nb-green: #4CAF50;
-    --nb-orange: #FF9800;
-    --nb-paper: #FFFBEB;
-    --nb-white: #FFFFFF;
-    --nb-muted: #3D3A2E;           /* secondary text on paper: 11:1 */
-    --nb-cast: var(--nb-black);    /* the panel's outer shadow */
-    --font: "Space Grotesk", var(--font-sans, system-ui), -apple-system, "Segoe UI", sans-serif;
+    --ink: var(--color-text-primary, #1f1f1d);
+    --muted: var(--color-text-secondary, #5c5b56);
+    --paper: var(--color-background-primary, #ffffff);
+    --surface: var(--color-background-secondary, #f6f5f1);
+    --accent: var(--color-text-info, #2f5fb3);
+    --edge: color-mix(in srgb, var(--ink) 78%, transparent);
+    --cast: color-mix(in srgb, var(--ink) 80%, transparent);
+    --bad-fill: var(--color-background-danger, #f8d9d3);
+    --good-fill: var(--color-background-success, #d6eedc);
+    --bad-line: var(--color-text-danger, #b3392a);
+    --good-line: var(--color-text-success, #1f7a46);
+    --gap: #fbe8a6;
+    --gap-line: #c9971a;
+    --body-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+    --display: "Space Grotesk", var(--body-font);
     color-scheme: light dark;
   }
-  /* On a dark host a black shadow vanishes; the panel casts yellow instead. */
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nb-cast: var(--nb-yellow); } }
-  :root[data-theme="dark"] { --nb-cast: var(--nb-yellow); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: var(--color-text-primary, #ecebe7);
+      --muted: var(--color-text-secondary, #b2b0aa);
+      --paper: var(--color-background-primary, #1d1d1c);
+      --surface: var(--color-background-secondary, #262624);
+      --accent: var(--color-text-info, #8fb0ef);
+      --edge: color-mix(in srgb, var(--ink) 45%, transparent);
+      --cast: color-mix(in srgb, var(--ink) 28%, transparent);
+      --bad-fill: var(--color-background-danger, #4a2722);
+      --good-fill: var(--color-background-success, #233d2b);
+      --gap: #4d4015;
+      --gap-line: #d7a93a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: var(--color-text-primary, #ecebe7);
+    --muted: var(--color-text-secondary, #b2b0aa);
+    --paper: var(--color-background-primary, #1d1d1c);
+    --surface: var(--color-background-secondary, #262624);
+    --accent: var(--color-text-info, #8fb0ef);
+    --edge: color-mix(in srgb, var(--ink) 45%, transparent);
+    --cast: color-mix(in srgb, var(--ink) 28%, transparent);
+    --bad-fill: var(--color-background-danger, #4a2722);
+    --good-fill: var(--color-background-success, #233d2b);
+    --gap: #4d4015;
+    --gap-line: #d7a93a;
+  }
 
   * { box-sizing: border-box; }
   /* Regression: footer { display: flex } beat [hidden], so the sent state still
      showed Send and the arrows. */
   [hidden] { display: none !important; }
   html, body { background: transparent; margin: 0; }
-  body { padding: 4px 14px 14px 4px; font: 14px/1.38 var(--font); color: var(--nb-black); }
+  body { padding: 2px 8px 8px 2px; font: 14px/1.42 var(--body-font); color: var(--ink); }
   button, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  button:focus-visible, textarea:focus-visible { outline: 4px solid var(--nb-black); outline-offset: 3px; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-  .panel { background: var(--nb-paper); border: 4px solid var(--nb-black);
-           box-shadow: 8px 8px 0 var(--nb-cast); }
+  .panel { background: var(--paper); border: 2px solid var(--edge); box-shadow: 4px 4px 0 var(--cast); }
 
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px;
-           flex-wrap: wrap; padding: 6px 12px; background: var(--nb-yellow);
-           border-bottom: 4px solid var(--nb-black); }
-  h1 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
-  h1 .stage { font-weight: 400; }
+           flex-wrap: wrap; padding: 8px 12px; background: var(--surface);
+           border-bottom: 2px solid var(--edge); }
+  h1 { margin: 0; font: 700 16px/1.2 var(--display); letter-spacing: -0.01em; }
+  h1 .stage { font-weight: 400; color: var(--muted); }
 
-  #banner { margin: 10px 12px 0; padding: 8px 10px; background: var(--nb-orange);
-            border: 3px solid var(--nb-black); font-weight: 700; font-size: 14px; }
+  #banner { margin: 10px 12px 0; padding: 7px 10px; background: var(--surface);
+            border: 1.5px solid var(--edge); font-size: 13px; }
 
-  /* Progress squares, filled by decision; click to jump. */
-  #dots { display: flex; flex-wrap: wrap; gap: 6px; }
-  #dots button { width: 28px; height: 28px; padding: 0; border: 3px solid var(--nb-black);
-                 background: var(--nb-white); font-size: 12px; font-weight: 700; }
-  #dots button[aria-current="true"] { background: var(--nb-black); color: var(--nb-white); }
-  #dots button[data-d="bad"], #dots button[data-d="rework"] { background: var(--nb-red); }
-  #dots button[data-d="ok"], #dots button[data-d="approve"] { background: var(--nb-green); }
-  #dots button[data-d="skip"] { background: var(--nb-paper); border-style: dashed; }
-  #dots button[aria-current="true"][data-d] { box-shadow: inset 0 0 0 3px var(--nb-white); color: var(--nb-black); }
+  /* Progress squares, tinted by decision; click to jump. */
+  #dots { display: flex; flex-wrap: wrap; gap: 5px; }
+  #dots button { width: 24px; height: 24px; padding: 0; border: 1.5px solid var(--edge);
+                 background: var(--paper); font: 700 11px var(--display); color: var(--muted); }
+  #dots button[aria-current="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  #dots button[data-d="bad"], #dots button[data-d="rework"] { background: var(--bad-fill); border-color: var(--bad-line); color: var(--ink); }
+  #dots button[data-d="ok"], #dots button[data-d="approve"] { background: var(--good-fill); border-color: var(--good-line); color: var(--ink); }
+  #dots button[data-d="skip"] { border-style: dashed; }
+  #dots button[aria-current="true"][data-d] { outline: 2px solid var(--ink); outline-offset: 1px; color: var(--ink); }
 
-  main { padding: 8px 12px 0; }
+  main { padding: 10px 12px 0; }
   .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px;
-          font-size: 13px; font-weight: 700; color: var(--nb-muted); }
-  .tag { padding: 1px 8px; background: var(--nb-black); color: var(--nb-white);
-         font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+          font-size: 12px; color: var(--muted); }
+  .tag { padding: 0 6px; border: 1.5px solid var(--edge); font-size: 11px; font-weight: 600;
+         text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
   .field { margin: 4px 0; }
-  .field .label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em;
-                  text-transform: uppercase; color: var(--nb-muted); }
+  .field .label { display: block; font-size: 11px; font-weight: 600; letter-spacing: .06em;
+                  text-transform: uppercase; color: var(--muted); }
   .field .text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
   .field .text.clamped { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical;
                          overflow: hidden; }
   .field.secondary .text.clamped { -webkit-line-clamp: 2; }
-  .more { border: 0; background: none; padding: 2px 0; font-weight: 700;
-          text-decoration: underline 3px var(--nb-blue); text-underline-offset: 3px; }
+  .more { border: 0; background: none; padding: 2px 0; font-size: 13px; font-weight: 600;
+          color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
-  /* Cloze gaps: yellow highlight blocks with a hard underline. */
-  .cloze { background: var(--nb-yellow); border-bottom: 3px solid var(--nb-black); padding: 0 4px;
-           font-weight: 700; }
-  .cloze sup { font-size: 10px; margin-right: 2px; }
-  .hint { font-size: 11px; font-weight: 400; font-style: italic; margin-left: 4px; }
+  /* Cloze gaps: a soft amber block with a firm underline. */
+  .cloze { background: var(--gap); border-bottom: 2px solid var(--gap-line); padding: 0 3px; font-weight: 600; }
+  .cloze sup { font-size: 10px; margin-right: 2px; color: var(--muted); }
+  .hint { font-size: 11px; font-weight: 400; font-style: italic; margin-left: 4px; color: var(--muted); }
 
-  .context { margin-top: 8px; padding: 6px 10px; background: var(--nb-white);
-             border: 3px solid var(--nb-black); font-size: 13px; white-space: pre-wrap;
+  .context { margin-top: 8px; padding: 6px 10px; background: var(--surface);
+             border-left: 3px solid var(--accent); font-size: 13px; white-space: pre-wrap;
              overflow-wrap: anywhere; }
-  .context .label { display: inline-block; margin-right: 6px; padding: 0 6px;
-                    background: var(--nb-blue); border: 2px solid var(--nb-black);
-                    font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .context .label { font-weight: 700; color: var(--accent); margin-right: 6px; }
 
-  /* Decision buttons: 44px targets, lift on hover, press into the shadow. */
-  .choices { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin-top: 8px; }
-  .choice, .nav, #send { min-height: 44px; border: 3px solid var(--nb-black); border-radius: 0;
-                         font-weight: 700; box-shadow: 4px 4px 0 var(--nb-black);
-                         transition: transform 100ms ease, box-shadow 100ms ease; }
-  .choice { padding: 0 14px; background: var(--nb-white); }
-  .choice kbd { font: 700 11px var(--font); margin-left: 6px; padding: 0 4px;
-                border: 2px solid currentColor; }
-  .choice:hover:not([aria-pressed="true"]), .nav:hover:not(:disabled) {
-    transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--nb-black); }
-  .choice:active, .nav:active:not(:disabled), .choice[aria-pressed="true"] {
-    transform: translate(4px, 4px); box-shadow: 0 0 0 var(--nb-black); }
-  .choice[data-tone="bad"][aria-pressed="true"] { background: var(--nb-red); }
-  .choice[data-tone="good"][aria-pressed="true"] { background: var(--nb-green); }
-  .choice[data-tone="skip"][aria-pressed="true"] { background: var(--nb-paper); border-style: dashed; }
+  /* Buttons: 44px targets; lift on hover, press into the shadow when chosen. */
+  .choices { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
+  .choice, .nav, #send { min-height: 44px; border: 2px solid var(--edge); border-radius: 0;
+                         box-shadow: 3px 3px 0 var(--cast);
+                         transition: transform 90ms ease, box-shadow 90ms ease; }
+  .choice { padding: 0 14px; background: var(--paper); font: 600 14px var(--display); }
+  .choice kbd { font: 600 10px var(--body-font); margin-left: 6px; padding: 0 3px;
+                border: 1px solid var(--muted); color: var(--muted); }
+  .choice:hover:not([aria-pressed="true"]), .nav:hover:not(:disabled), #send:hover:not(:disabled) {
+    transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--cast); }
+  .choice:active, .nav:active:not(:disabled), #send:active:not(:disabled), .choice[aria-pressed="true"] {
+    transform: translate(3px, 3px); box-shadow: 0 0 0 var(--cast); }
+  .choice[data-tone="bad"][aria-pressed="true"] { background: var(--bad-fill); }
+  .choice[data-tone="good"][aria-pressed="true"] { background: var(--good-fill); }
+  .choice[data-tone="skip"][aria-pressed="true"] { background: var(--surface); border-style: dashed; }
 
   textarea { display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 9px 10px;
-             resize: vertical; background: var(--nb-white); border: 3px solid var(--nb-black);
-             border-radius: 0; }
-  textarea::placeholder { color: var(--nb-muted); }
+             resize: vertical; background: var(--paper); border: 1.5px solid var(--edge); border-radius: 0; }
+  textarea::placeholder { color: var(--muted); }
 
-  footer { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 12px;
-           border-top: 4px solid var(--nb-black); background: var(--nb-white); }
-  .nav { min-width: 44px; padding: 0 12px; background: var(--nb-white); font-size: 18px; }
-  #status { font-size: 13px; font-weight: 700; }
-  #send { margin-left: auto; padding: 0 18px; background: var(--nb-black); color: var(--nb-white);
-          box-shadow: 4px 4px 0 var(--nb-blue); }
-  #send:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--nb-blue); }
-  #send:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--nb-blue); }
-  button:disabled, #send:disabled { opacity: .4; cursor: default; box-shadow: none; }
+  footer { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px;
+           border-top: 2px solid var(--edge); background: var(--surface); }
+  .nav { min-width: 44px; padding: 0 12px; background: var(--paper); font-size: 17px; }
+  #status { font-size: 13px; color: var(--muted); }
+  #send { margin-left: auto; padding: 0 16px; background: var(--ink); color: var(--paper);
+          border-color: var(--ink); font: 700 14px var(--display); }
+  button:disabled, #send:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; }
 
-  .done { text-align: center; padding: 24px 12px; }
-  .done .tick { display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: 8px;
-                background: var(--nb-green); border: 4px solid var(--nb-black);
-                box-shadow: 4px 4px 0 var(--nb-black); font-size: 28px; font-weight: 700; }
-  .done strong { display: block; font-size: 20px; letter-spacing: -0.02em; }
-  .done p { margin: 4px 0 0; color: var(--nb-muted); }
-  .loading { margin: 10px 12px 12px; font-weight: 700; }
-  .skeleton { height: 140px; margin: 0; background: var(--nb-white);
-              border: 3px dashed var(--nb-black); }
+  .done { text-align: center; padding: 22px 12px; }
+  .done .tick { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px;
+                background: var(--good-fill); border: 2px solid var(--edge);
+                box-shadow: 3px 3px 0 var(--cast); font-size: 22px; font-weight: 700; }
+  .done strong { display: block; font: 700 18px/1.2 var(--display); }
+  .done p { margin: 4px 0 0; color: var(--muted); }
+  .loading { margin: 10px 12px 12px; color: var(--muted); }
+  .skeleton { height: 140px; margin: 0; background: var(--surface); border: 1.5px dashed var(--edge); }
 
   @media (prefers-reduced-motion: reduce) {
     .choice, .nav, #send { transition: none; }
@@ -467,8 +488,8 @@ function applyHostContext(ctx) {
   const inset = ctx.safeAreaInsets;
   if (inset) {
     const side = (n, base) => `${base + (Number(n) || 0)}px`;
-    document.body.style.padding = `${side(inset.top, 4)} ${side(inset.right, 14)} ` +
-      `${side(inset.bottom, 14)} ${side(inset.left, 4)}`;
+    document.body.style.padding = `${side(inset.top, 2)} ${side(inset.right, 8)} ` +
+      `${side(inset.bottom, 8)} ${side(inset.left, 2)}`;
   }
   const box = ctx.containerDimensions;
   if (box) {
