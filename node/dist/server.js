@@ -59717,7 +59717,7 @@ function reportAdded(added, plan, filename, deck, occlusion) {
 }
 
 // src/version.ts
-var VERSION = "1.0.0";
+var VERSION = "1.0.1";
 
 // src/server.ts
 var SERVER_NAME = "mcp-ankiconnect";
