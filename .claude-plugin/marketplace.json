@@ -1,14 +1,21 @@
 {
   "name": "mcp-ankiconnect",
-  "owner": { "name": "samefarrar" },
+  "owner": {
+    "name": "samefarrar"
+  },
   "metadata": {
-    "description": "The ankiconnect plugin: an Anki MCP server with card-writing, card-judgement and redesign skills"
+    "description": "Anki for Claude: the ankiconnect plugin (server + skills, for Claude Code) and ankiconnect-skills (skills only, for the Claude app with the .mcpb Desktop Extension)"
   },
   "plugins": [
     {
       "name": "ankiconnect",
       "source": "./",
-      "description": "Anki MCP server plus card-writing, card-judgement and due-card-redesign skills"
+      "description": "Anki MCP server plus card-writing, card-judgement and due-card-redesign skills (Claude Code)"
+    },
+    {
+      "name": "ankiconnect-skills",
+      "source": "./plugins/ankiconnect-skills",
+      "description": "The same skills without a server, for the Claude app: pair with the Anki (AnkiConnect) Desktop Extension (bundle/ankiconnect.mcpb), which shows the review page"
     }
   ]
 }

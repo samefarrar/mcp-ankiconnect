@@ -132,14 +132,32 @@ port from the add-on's own settings, and opens Anki in the background when a
 tool needs it. To override either, set `ANKI_CONNECT_URL` or
 `ANKI_AUTO_LAUNCH=false` in the environment Claude runs in.
 
-**Desktop Extension.** `bundle/ankiconnect.mcpb` packages the same server as a
-Claude Desktop extension (MCPB, `uv` server type). Install it from the desktop
-app's extension settings; the app manages Python and dependencies. Rebuild it
-with `scripts/build_mcpb.sh`.
+## Install in the Claude app (with the review page)
+
+The review page (`open_card_review`) only appears when the server is a Desktop
+Extension or is added in Settings: the Claude app fetches pages through its own
+connection, which does not reach plugin-provided servers. So in the app, install
+two pieces:
+
+1. **The server**, as a Desktop Extension: download
+   [`bundle/ankiconnect.mcpb`](https://github.com/samefarrar/mcp-ankiconnect/raw/master/bundle/ankiconnect.mcpb)
+   and open it (or install it from Settings → Extensions). The app runs it with
+   `uv` and manages Python and dependencies.
+2. **The skills**, as a plugin without a server:
+   ```
+   /plugin marketplace add samefarrar/mcp-ankiconnect
+   /plugin install ankiconnect-skills@mcp-ankiconnect
+   ```
+
+Then fully quit and reopen the app. Use `ankiconnect-skills` here rather than
+`ankiconnect`, or the plugin's server competes with the extension for the same
+tools. Rebuild the bundle with `scripts/build_mcpb.sh` and the skills copy with
+`scripts/build_skills_plugin.sh`.
 
 **Personal overlays.** The skills are generic on purpose. To teach them your own
 conventions (default deck, note types, tags, flag meanings) and your own
-verdicts, write a small plugin of your own that depends on `ankiconnect` and
+verdicts, write a small plugin of your own that depends on `ankiconnect` (or
+`ankiconnect-skills`) and
 adds skills such as `my-card-judgement`. The generic skills defer to a loaded
 personal skill wherever the two conflict.
 

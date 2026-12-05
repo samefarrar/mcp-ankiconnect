@@ -106,3 +106,28 @@ def test_redesign_chat_verdicts_spell_out_what_each_word_does():
     assert "`bad` = redesign it" in skill and "`ok` = keep it as it is" in skill
     assert "`approve` = apply the proposal" in skill
     assert "`rework` = redesign it again" in skill
+
+
+SKILLS_PLUGIN = ROOT / "plugins/ankiconnect-skills"
+
+
+def test_skills_plugin_mirrors_the_root_skills():
+    """The skills-only plugin (for the Claude app, where the server comes from
+    the .mcpb Desktop Extension) ships a copy of skills/, because a plugin is
+    installed from its own folder. Rebuild with scripts/build_skills_plugin.sh."""
+    root = {p.relative_to(ROOT / "skills"): p.read_bytes()
+            for p in (ROOT / "skills").rglob("*") if p.is_file()}
+    copy = {p.relative_to(SKILLS_PLUGIN / "skills"): p.read_bytes()
+            for p in (SKILLS_PLUGIN / "skills").rglob("*") if p.is_file()}
+    assert copy == root
+
+
+def test_skills_plugin_has_no_server_and_matches_the_version():
+    manifest = json.loads((SKILLS_PLUGIN / ".claude-plugin/plugin.json").read_text())
+    package = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert manifest["version"] == package["version"]
+    assert "mcpServers" not in manifest
+    assert not (SKILLS_PLUGIN / ".mcp.json").exists()
+    marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+    sources = {p["name"]: p["source"] for p in marketplace["plugins"]}
+    assert sources["ankiconnect-skills"] == "./plugins/ankiconnect-skills"
