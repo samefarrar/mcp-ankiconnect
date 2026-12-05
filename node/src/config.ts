@@ -1,5 +1,6 @@
 /** Constants shared by the client and the tools. Port of config.py. */
 import { resolveAnkiConnectUrl } from "./ankiconnectUrl.js";
+import { pyInt } from "./pyfmt.js";
 
 export interface TimeoutConfig {
   /** Connection establishment timeout, seconds. */
@@ -32,8 +33,10 @@ export const MAX_STRUGGLING_SCAN = 500;
  * A function, not a constant, so tests can stub the env var.
  */
 export function ankiDayRolloverHour(env = process.env): number {
-  const parsed = Number.parseInt(env.ANKI_DAY_ROLLOVER_HOUR ?? "4", 10);
-  return Number.isNaN(parsed) ? 4 : parsed;
+  // Python's int(): '', 'abc', '4.5' and '5abc' raise ValueError rather than
+  // silently becoming 4 or 5; index.ts reads it at startup so a bad value
+  // stops the server, as Python's import-time read does.
+  return pyInt(env.ANKI_DAY_ROLLOVER_HOUR ?? "4");
 }
 
 export const TIMEOUTS: TimeoutConfig = { connect: 5.0, read: 120.0, write: 30.0 };

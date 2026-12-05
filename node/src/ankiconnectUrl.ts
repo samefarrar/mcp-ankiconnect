@@ -13,6 +13,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 
+import { pyStr, pyStrip } from "./pyfmt.js";
+
 export const DEFAULT_URL = "http://localhost:8765";
 export const ANKIWEB_ADDON_ID = "2055492159";
 const WILDCARD_HOSTS = new Set(["0.0.0.0", "::", ""]);
@@ -25,7 +27,7 @@ export function resolveAnkiConnectUrl(
   env: Env = process.env,
   base?: string,
 ): string {
-  const explicit = (env.ANKI_CONNECT_URL ?? "").trim();
+  const explicit = pyStrip(env.ANKI_CONNECT_URL ?? "");
   if (explicit && !explicit.startsWith("${")) return explicit;
   const settings = ankiConnectSettings(base ?? ankiBaseDir(env));
   if (settings === null) return DEFAULT_URL;
@@ -92,23 +94,58 @@ function mergedConfig(folder: string): Settings | null {
 
 /** Build the URL; null if the port is unusable (corrupt settings). */
 function urlFromSettings(settings: Settings): string | null {
-  const port = settings.webBindPort;
-  if (typeof port !== "number" || !Number.isInteger(port)) return null;
-  if (!(port > 0 && port < 65536)) return null;
-  const raw = settings.webBindAddress ?? "localhost";
-  let host = String(raw).trim();
+  const port = pyIntPort(settings.webBindPort);
+  if (port === null) return null;
+  // settings.get("webBindAddress", "localhost"): a JSON null is str(None).
+  const raw = "webBindAddress" in settings ? settings.webBindAddress : "localhost";
+  let host = pyStrip(pyStr(raw));
   host = WILDCARD_HOSTS.has(host) ? "localhost" : host;
   return `http://${host}:${port}`;
+}
+
+/**
+ * The port as Python's `isinstance(port, int) and 0 < port < 65536` sees
+ * it, formatted as an f-string would: a JSON float (8765.0, a JsonFloat
+ * here) is not an int, while a bool is (true is the port "True").
+ */
+function pyIntPort(port: unknown): string | null {
+  if (typeof port === "boolean") return port ? "True" : null;
+  if (typeof port !== "number" || !Number.isInteger(port)) return null;
+  return port > 0 && port < 65536 ? String(port) : null;
+}
+
+/** A JSON number written with a fraction or exponent: a float to Python. */
+class JsonFloat {
+  constructor(readonly value: number) {}
+}
+
+/**
+ * Keep webBindPort's int/float distinction, which JSON.parse drops (8765.0
+ * parses to 8765). Uses the reviver's source text where the runtime gives it
+ * (Node 21+); older runtimes accept a float port.
+ */
+function markFloatPort(key: string, value: unknown, context?: { source?: string }): unknown {
+  if (key === "webBindPort" && typeof value === "number" && /[.eE]/.test(context?.source ?? "")) {
+    return new JsonFloat(value);
+  }
+  return value;
 }
 
 function isPlainObject(value: unknown): value is Settings {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Parsed JSON, or null for a missing or unreadable file. */
+/**
+ * Parsed JSON, or null for a missing or unreadable file. Like Python's
+ * read_text(encoding="utf-8") + json.loads, invalid UTF-8 and a leading BOM
+ * are errors, not replaced or skipped.
+ */
 function readJson(file: string): unknown {
   try {
-    return JSON.parse(readFileSync(file, "utf-8"));
+    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      readFileSync(file),
+    );
+    return JSON.parse(text, markFloatPort as (key: string, value: unknown) => unknown);
   } catch {
     return null;
   }

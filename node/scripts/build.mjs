@@ -14,10 +14,12 @@ await build({
   outfile: join(dist, "server.js"),
   bundle: true,
   platform: "node",
-  target: "node20",
+  target: "node18", // the .mcpb manifest declares node >=18
   format: "esm",
   sourcemap: false,
   legalComments: "none",
+  // The WebP decoder's wasm is embedded as bytes (see src/webp.ts).
+  loader: { ".wasm": "binary" },
   // ESM bundles of CJS deps (express etc.) call require(); give them one.
   banner: {
     js: [

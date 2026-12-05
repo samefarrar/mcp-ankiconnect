@@ -1,0 +1,43 @@
+{
+  "manifest_version": "0.3",
+  "name": "ankiconnect",
+  "display_name": "Anki (AnkiConnect)",
+  "version": "0.9.2",
+  "description": "Review, write, search and redesign Anki cards through the AnkiConnect add-on, with an in-chat card review page.",
+  "author": {
+    "name": "samefarrar",
+    "url": "https://github.com/samefarrar"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samefarrar/mcp-ankiconnect"
+  },
+  "homepage": "https://github.com/samefarrar/mcp-ankiconnect",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/server.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/server.js"
+      ]
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=18"
+    }
+  },
+  "keywords": [
+    "anki",
+    "flashcards",
+    "spaced-repetition"
+  ],
+  "license": "MIT"
+}

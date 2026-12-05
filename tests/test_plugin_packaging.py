@@ -18,11 +18,19 @@ TOOL_CALL = re.compile(r"`([a-z][a-z_]+)\(")
 BACKTICKED_WORD = re.compile(r"`([a-z]+(?:_[a-z]+)+)`")
 
 
+# Every tool the Node server registers (node/test/nodeTools.test.ts keeps it
+# current). Skills may name a tool either server has, such as the Node-only
+# image occlusion tools.
+NODE_TOOLS = ROOT / "node/test/fixtures/node-tools.json"
+
+
 async def _tool_names() -> set[str]:
+    """Tools registered by the Python server or the Node server."""
     import mcp_ankiconnect.main  # noqa: F401  # registers every tool module
     from mcp_ankiconnect.server import mcp
 
-    return {t.name for t in await mcp.list_tools()}
+    python_tools = {t.name for t in await mcp.list_tools()}
+    return python_tools | set(json.loads(NODE_TOOLS.read_text()))
 
 
 async def test_skills_only_call_registered_tools():
