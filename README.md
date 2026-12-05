@@ -13,6 +13,7 @@ real collection, and can ask before it changes anything (or, run things for you!
 - "Which subjects do I keep failing?"
 - "This deck came from a friend. Find the bad cards and fix them."
 - "Let's go through today's reviews."
+- "Make me a filtered deck of today's highest-yield cards, under 100."
 - "Tag everything about AKI with Renal and move it into my Finals deck."
 
 Claude looks at your existing cards first (you can point out or green flag good ones!), so new ones
@@ -25,6 +26,17 @@ It can also read your review history, so it can see where your gaps are as well 
 you fail.
 
 ![Claude grouping the cards you fail most by tag](docs/images/chat-struggling-subjects.png)
+
+## A filtered deck for today
+
+Ask for a session built around what you're studying, and Claude picks the cards: learning cards
+about to slip, new cards on today's topics, and the overdue reviews you're most likely to have
+forgotten. AnkiConnect can't create filtered decks, so Claude tags the cards it chose and gives
+you the search to paste into Tools > Create Filtered Deck. That takes about a minute.
+
+![Claude choosing 95 cards for today's topics and giving the filtered deck search](docs/images/chat-filtered-deck.png)
+
+Once you've done them, ask Claude to remove the tag, or leave it as a record of the session.
 
 ## Fixing bad cards
 
