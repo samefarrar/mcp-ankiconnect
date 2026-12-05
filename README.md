@@ -45,6 +45,24 @@ from thousands of real approve and reject verdicts, and you can add your own on 
 
 ![A proposed redesign waiting for approval, in dark mode](docs/images/review-approval-dark.png)
 
+## Image occlusion from a labelled diagram
+
+Share a labelled diagram and say "image occlude what I need for finals, hide the rest". Claude
+decides which labels are worth a card, paints out the ones that aren't, and boxes the rest. It
+checks its own boxes on a preview before showing you, and once you approve, it adds one native
+Anki Image Occlusion note with a card per label.
+
+<p>
+<img src="docs/images/io-before.png" width="32%" alt="The original labelled diagram of the brainstem and cranial nerves">
+<img src="docs/images/io-preview.png" width="32%" alt="Claude's preview: removed labels painted out, sixteen tested labels boxed and numbered">
+<img src="docs/images/io-front.png" width="32%" alt="The facial nerve card's question side, every other label still covered">
+</p>
+
+From this diagram it made sixteen cards (the twelve cranial nerves, the optic chiasm, midbrain, pons
+and medulla), removed labels like the choroid plexus and the intermediate nerve, and kept the
+cerebellum and spinal cord as landmarks. Image occlusion needs the Node version of the server
+(`bundle/ankiconnect-node.mcpb`) and Anki 23.10 or later.
+
 ## What it changes
 
 Nothing without your say-so. Claude shows you new cards and edits before it makes them, the review
