@@ -212,7 +212,7 @@ async def test_record_decisions_appends_jsonl(decisions_file, events):
     assert events()[-1] == {**events()[-1], "event": "decisions_recorded", "count": 1}
 
 
-@pytest.mark.parametrize("word", ["bad", "ok", "approve", "rework", "skip"])
+@pytest.mark.parametrize("word", ["bad", "ok", "suspend", "approve", "rework", "skip"])
 async def test_record_decisions_accepts_both_stages_words(decisions_file, word):
     out = await record_card_decisions(decisions=[{"note_id": 1, "decision": word}])
     assert not out.startswith("SYSTEM_ERROR")

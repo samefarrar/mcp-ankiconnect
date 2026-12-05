@@ -43,9 +43,10 @@ Once you've done them, ask Claude to remove the tag, or leave it as a record of 
 A card you fail every week can be a badly built one: a hint that gives the answer away, three
 facts in one card, or a fact with nothing around it to help you understand it. Ask Claude to fix
 your leeches, or a deck you inherited, and in the Claude app the cards come up one at a time on a
-small page inside the chat. You press Redesign, Keep or Skip.
+small page inside the chat. You press Redesign, Keep or Suspend. Claude suggests suspending
+cards that go beyond what you are studying for, or that repeat a better card you already have.
 
-![A flagged leech on the review page, with Redesign, Keep and Skip](docs/images/review-triage.png)
+![A flagged leech on the review page, with Redesign, Keep and Suspend](docs/images/review-triage.png)
 
 Claude then redesigns the ones you marked, and the same page comes back with each proposal to
 Apply, Rework or Skip. Applied redesigns take over the original card's scheduling, so a card you

@@ -31,7 +31,7 @@ Files, all JSON, written with the Write tool and validated by re-reading:
 
 Judgements log record (append-only: add new lines and leave earlier ones as written):
 `{"date", "stage": "triage"|"redesign"|"rework", "nid", "cycle", "claude": {verdict or proposal},
-"user": {"verdict": "bad"|"ok"|"approve"|"rework"|"edit"|"exclude", "comment"}, "issues": [codes]}`
+"user": {"verdict": "bad"|"ok"|"suspend"|"approve"|"rework"|"edit"|"exclude", "comment"}, "issues": [codes]}`
 
 ## Steps
 
@@ -47,26 +47,30 @@ Judgements log record (append-only: add new lines and leave earlier ones as writ
    `inspect_cards(note_ids=[…], properties=["identity", "scheduling", "state"])`. Images appear as
    `[image: filename]`; `retrieve_media_file` shows one. Done when `notes.json` is written and the user
    has the count.
-2. **Chunk** into files of about 35 notes.
+2. **Chunk** into files of about 35 notes, and write down the user's context for triage: their exam
+   or course, level, specialty and any scope they set, from memory, preferences, the overlay and this
+   conversation. If none of these says what they are studying for, ask once.
 3. **Triage in parallel.** Launch one subagent per chunk in a single message (a fast model is
    enough). Prompt: "Load the card-judgement skill and follow `${CLAUDE_SKILL_DIR}/rubric.md`.
-   Classify `WORK/chunk{i}.json` and write `WORK/class{i}.json`." Done when the merged rows give
+   The user's context: <their exam or course, level, specialty and any scope they set>. Classify
+   `WORK/chunk{i}.json` and write `WORK/class{i}.json`." Done when the merged rows give
    every nid exactly one verdict. Red-flagged notes count as the user's own "bad" verdict.
-4. **Verdicts, on the review page or in chat.** Show only the notes judged bad, in batches of
-   about ten. **Review page** (preferred where the app displays it): call
-   `open_card_review(note_ids, context, stage="triage")` with `"<issue codes>: <reason>"` per note.
-   The page's buttons are Redesign / Keep / Skip; its submit message lists each note as `bad`,
-   `ok` or `skip` with any comment, and a comment of "suspend" or "delete" is that action. The tool's text says whether the app announced page
-   support; that is a hint, not proof. If it did, wait for the submit message. If it did not, or the
-   user says no page appeared, present the notes in chat for the rest of the session. **Chat:** number, the cleaned card text, the
-   issue codes and the one-line reason. Ask for one word per card and print this legend with every
-   batch: `bad` = redesign it · `ok` = keep it as it is · `suspend` · `delete` · `skip`. Replies look like
+4. **Verdicts, on the review page or in chat.** Show only the notes judged bad or suspend, in
+   batches of about ten. **Review page** (preferred where the app displays it): call
+   `open_card_review(note_ids, context, stage="triage")` with `"<verdict> · <issue codes>:
+   <reason>"` per note, so the user sees whether you suggest redesigning or suspending. The buttons
+   are Redesign / Keep / Suspend, recorded as `bad`, `ok` or `suspend`, and a comment of "delete" is
+   that action. A note left undecided stays out of the ledger and comes back next session. The
+   tool's text says whether the app announced page support, which is a hint rather than proof. If it
+   did, wait for the submit message. If it did not, or the user says no page appeared, present the
+   notes in chat for the rest of the session. **Chat:** number, the cleaned card text, your
+   suggestion, the issue codes and the one-line reason. Print this legend with every batch:
+   `bad` = redesign it · `ok` = keep it as it is · `suspend` · `delete`. Replies look like
    `1 ok · 2 bad · 3 suspend · 4 bad: also cut the dose`. A bare "go" accepts the batch as judged.
-   Write `verdicts.json`, append every note to `ledger.jsonl`, and append each verdict to the
-   judgements log. If the user says "you decide", record `"user": {"verdict": "delegated"}` so the
-   log never passes off Claude's verdicts as the user's.
-5. **Redesign in parallel.** "suspend" and "delete" comments are actions, not redesigns: queue them
-   for step 7. Chunk the remaining bad notes with their triage reason and the user's comment, then
+   Write `verdicts.json`, append every decided note to `ledger.jsonl`, and append each verdict to
+   the judgements log. If the user says "you decide", record `"user": {"verdict": "delegated"}` so
+   the log keeps Claude's verdicts apart from the user's.
+5. **Redesign in parallel.** Queue `suspend` verdicts and "delete" comments for step 7. Chunk the remaining bad notes with their triage reason and the user's comment, then
    launch one subagent per chunk: "Load card-judgement and follow `${CLAUDE_SKILL_DIR}/
    redesign_brief.md`. Redesign `WORK/rd{i}.json` and write `WORK/prop{i}.json`." Merge, then check
    every proposal yourself: field names match the model (from `list_decks_and_notes`), the in-place
@@ -90,8 +94,8 @@ Judgements log record (append-only: add new lines and leave earlier ones as writ
    - Replaced originals (no in-place piece): `set_suspended(card_ids, true)` and
      `update_note_tags(add=["redesigned::replaced"])`.
    - In-place originals: `update_note_tags(add=["redesigned::<date>"])`.
-   - Queued actions: `set_suspended`, or `delete_notes(confirm=true)` only for notes the user said
-     to delete in this session.
+   - Queued actions: `set_suspended` for suspend verdicts, and `delete_notes(confirm=true)` only
+     for notes the user said to delete in this session.
    - Clear handled red flags with `set_card_flag(card_ids, "none")`.
 8. **Scheduling transfer.** New cards would otherwise start from scratch. Get their card IDs
    with `inspect_cards(note_ids=[new nids])`, show a dry-run table (original → new cards, interval,

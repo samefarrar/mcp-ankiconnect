@@ -199,7 +199,7 @@ describe("the decision log", () => {
     expect(events().at(-1)).toMatchObject({ event: "decisions_recorded", count: 1 });
   });
 
-  it.each(["bad", "ok", "approve", "rework", "skip"])("accepts %s", async (word) => {
+  it.each(["bad", "ok", "suspend", "approve", "rework", "skip"])("accepts %s", async (word) => {
     const out = await (await server()).text("record_card_decisions", {
       decisions: [{ note_id: 1, decision: word }],
     });

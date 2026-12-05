@@ -56528,7 +56528,7 @@ var APP_MIME_TYPE = "text/html;profile=mcp-app";
 var CARD_REVIEW_URI = "ui://ankiconnect/card-review.html";
 var UI_EXTENSION = "io.modelcontextprotocol/ui";
 var MAX_REVIEW_NOTES = 50;
-var VERDICTS = ["bad", "ok", "approve", "rework", "skip"];
+var VERDICTS = ["bad", "ok", "suspend", "approve", "rework", "skip"];
 var STAGES = ["approval", "triage"];
 var here = path4.dirname(fileURLToPath(import.meta.url));
 var INSTALL_ROOT = path4.basename(here) === "dist" ? path4.dirname(here) : path4.resolve(here, "../..");
@@ -56656,8 +56656,8 @@ function register2(server, ctx) {
         note_ids: Notes to review, in display order (at most 50).
         context: Optional note ID (as a string) -> text shown under the card,
             e.g. the triage reason or a proposed redesign.
-        stage: "triage" (buttons Redesign / Keep / Skip, recorded as bad / ok
-            / skip) or "approval" (Apply / Rework / Skip, recorded as approve /
+        stage: "triage" (buttons Redesign / Keep / Suspend, recorded as bad /
+            ok / suspend) or "approval" (Apply / Rework / Skip, recorded as approve /
             rework / skip).
     `,
       annotations: READ_ONLY,
@@ -56703,7 +56703,7 @@ function register2(server, ctx) {
     ctx,
     "record_card_decisions",
     {
-      description: "Append the review page's verdicts to the decisions log (JSONL).\n\n    App-only: hosts hide it from the model, so a verdict in the log always\n    came from a human click. Nothing in Anki changes.\n\n    Args:\n        decisions: One entry per note: note_id, decision (bad/ok/skip at\n            triage, approve/rework/skip at approval) and an optional comment.\n    ",
+      description: "Append the review page's verdicts to the decisions log (JSONL).\n\n    App-only: hosts hide it from the model, so a verdict in the log always\n    came from a human click. Nothing in Anki changes.\n\n    Args:\n        decisions: One entry per note: note_id, decision (bad/ok/suspend\n            at triage, approve/rework/skip at approval) and an optional comment.\n    ",
       annotations: ADDITIVE,
       _meta: { ui: { visibility: ["app"] } },
       inputSchema: { decisions: array(CardDecision) }

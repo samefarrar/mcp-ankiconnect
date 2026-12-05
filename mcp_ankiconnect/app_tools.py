@@ -46,11 +46,11 @@ DEFAULT_DECISIONS_FILE = Path.home() / ".mcp-ankiconnect" / "decisions.jsonl"
 MAX_REVIEW_NOTES = 50
 _INSTALL_ROOT = Path(__file__).resolve().parents[1]
 
-# Triage asks "redesign or keep?" (bad/ok); approval asks "apply or redo the
+# Triage asks "redesign, keep or suspend?" (bad/ok/suspend); approval asks "apply or redo the
 # proposal?" (approve/rework). Distinct words per stage: "reject" once meant
 # "keep" at triage and "redo" at approval, and a chat fallback inverted it.
-Verdict = Literal["bad", "ok", "approve", "rework", "skip"]
-_VERDICTS: frozenset[str] = frozenset({"bad", "ok", "approve", "rework", "skip"})
+Verdict = Literal["bad", "ok", "suspend", "approve", "rework", "skip"]
+_VERDICTS: frozenset[str] = frozenset({"bad", "ok", "suspend", "approve", "rework", "skip"})
 STAGES: frozenset[str] = frozenset({"triage", "approval"})
 
 
@@ -146,8 +146,8 @@ async def open_card_review(
         note_ids: Notes to review, in display order (at most 50).
         context: Optional note ID (as a string) -> text shown under the card,
             e.g. the triage reason or a proposed redesign.
-        stage: "triage" (buttons Redesign / Keep / Skip, recorded as bad / ok
-            / skip) or "approval" (Apply / Rework / Skip, recorded as approve /
+        stage: "triage" (buttons Redesign / Keep / Suspend, recorded as bad /
+            ok / suspend) or "approval" (Apply / Rework / Skip, recorded as approve /
             rework / skip).
     """
     if stage not in STAGES:
@@ -244,8 +244,8 @@ async def record_card_decisions(decisions: list[CardDecision]) -> str:
     came from a human click. Nothing in Anki changes.
 
     Args:
-        decisions: One entry per note: note_id, decision (bad/ok/skip at
-            triage, approve/rework/skip at approval) and an optional comment.
+        decisions: One entry per note: note_id, decision (bad/ok/suspend
+            at triage, approve/rework/skip at approval) and an optional comment.
     """
     bad = [d for d in decisions if d.get("decision") not in _VERDICTS]
     if bad:

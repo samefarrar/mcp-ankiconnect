@@ -26,10 +26,10 @@ export const CARD_REVIEW_URI = "ui://ankiconnect/card-review.html";
 export const UI_EXTENSION = "io.modelcontextprotocol/ui";
 export const MAX_REVIEW_NOTES = 50;
 
-// Triage asks "redesign or keep?" (bad/ok); approval asks "apply or redo the
+// Triage asks "redesign, keep or suspend?" (bad/ok/suspend); approval asks "apply or redo the
 // proposal?" (approve/rework). Distinct words per stage: "reject" once meant
 // "keep" at triage and "redo" at approval, and a chat fallback inverted it.
-export const VERDICTS = ["bad", "ok", "approve", "rework", "skip"] as const;
+export const VERDICTS = ["bad", "ok", "suspend", "approve", "rework", "skip"] as const;
 export const STAGES = ["approval", "triage"]; // sorted, as Python prints it
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -214,7 +214,7 @@ export function register(server: McpServer, ctx: ToolContext): void {
     "open_card_review",
     {
       description:
-        "Show notes on a one-card-at-a-time review page, in MCP Apps hosts.\n\n    The user's verdicts are written to the decisions log (not to Anki), and the\n    page posts a summary message into the conversation when they submit. The\n    text result says whether the connected app announced MCP Apps support.\n    Announcement is only a hint (some hosts draw pages without it, some\n    announce it and draw nothing): if the user can't see the page, present the\n    notes in chat. When support was not announced, the text carries the notes.\n\n    Args:\n        note_ids: Notes to review, in display order (at most 50).\n        context: Optional note ID (as a string) -> text shown under the card,\n            e.g. the triage reason or a proposed redesign.\n        stage: \"triage\" (buttons Redesign / Keep / Skip, recorded as bad / ok\n            / skip) or \"approval\" (Apply / Rework / Skip, recorded as approve /\n            rework / skip).\n    ",
+        "Show notes on a one-card-at-a-time review page, in MCP Apps hosts.\n\n    The user's verdicts are written to the decisions log (not to Anki), and the\n    page posts a summary message into the conversation when they submit. The\n    text result says whether the connected app announced MCP Apps support.\n    Announcement is only a hint (some hosts draw pages without it, some\n    announce it and draw nothing): if the user can't see the page, present the\n    notes in chat. When support was not announced, the text carries the notes.\n\n    Args:\n        note_ids: Notes to review, in display order (at most 50).\n        context: Optional note ID (as a string) -> text shown under the card,\n            e.g. the triage reason or a proposed redesign.\n        stage: \"triage\" (buttons Redesign / Keep / Suspend, recorded as bad /\n            ok / suspend) or \"approval\" (Apply / Rework / Skip, recorded as approve /\n            rework / skip).\n    ",
       annotations: READ_ONLY,
       structuredOutput: false,
       _meta: {
@@ -263,7 +263,7 @@ export function register(server: McpServer, ctx: ToolContext): void {
     "record_card_decisions",
     {
       description:
-        "Append the review page's verdicts to the decisions log (JSONL).\n\n    App-only: hosts hide it from the model, so a verdict in the log always\n    came from a human click. Nothing in Anki changes.\n\n    Args:\n        decisions: One entry per note: note_id, decision (bad/ok/skip at\n            triage, approve/rework/skip at approval) and an optional comment.\n    ",
+        "Append the review page's verdicts to the decisions log (JSONL).\n\n    App-only: hosts hide it from the model, so a verdict in the log always\n    came from a human click. Nothing in Anki changes.\n\n    Args:\n        decisions: One entry per note: note_id, decision (bad/ok/suspend\n            at triage, approve/rework/skip at approval) and an optional comment.\n    ",
       annotations: ADDITIVE,
       _meta: { ui: { visibility: ["app"] } },
       inputSchema: { decisions: z.array(CardDecision) },
