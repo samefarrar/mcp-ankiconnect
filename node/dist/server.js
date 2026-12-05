@@ -47210,6 +47210,25 @@ function isDir(p) {
     return false;
   }
 }
+var MISSING_ADDON = `AnkiConnect, the Anki add-on this needs, is not installed. Ask the user to install it: in Anki, choose Tools > Add-ons > Get Add-ons..., enter the code ${ANKIWEB_ADDON_ID}, press OK, then restart Anki.`;
+var DISABLED_ADDON = "The AnkiConnect add-on is installed but turned off. Ask the user to turn it on: in Anki, choose Tools > Add-ons, select AnkiConnect, press Toggle Enabled, then restart Anki.";
+function ankiConnectProblem(base = ankiBaseDir()) {
+  const addons = path.join(base, "addons21");
+  if (!isDir(addons)) return null;
+  const folder = ankiConnectFolder(addons);
+  if (folder === null) return MISSING_ADDON;
+  const meta2 = readJson(path.join(folder, "meta.json"));
+  return isPlainObject2(meta2) && meta2.disabled === true ? DISABLED_ADDON : null;
+}
+function ankiConnectFolder(addons) {
+  const preferred = path.join(addons, ANKIWEB_ADDON_ID);
+  if (isDir(preferred)) return preferred;
+  for (const folder of otherFolders(addons, preferred)) {
+    const settings = mergedConfig(folder);
+    if (settings !== null && "webBindPort" in settings) return folder;
+  }
+  return null;
+}
 function mergedConfig(folder) {
   const defaults = readJson(path.join(folder, "config.json"));
   if (!isPlainObject2(defaults)) return null;
@@ -47959,6 +47978,7 @@ var AnkiLauncher = class _AnkiLauncher {
   probe;
   clock;
   sleep;
+  addonProblem;
   /** Tail of the single-flight queue (Python: asyncio.Lock). */
   lock = Promise.resolve();
   failedAt = null;
@@ -47969,6 +47989,7 @@ var AnkiLauncher = class _AnkiLauncher {
     this.probe = deps.probe ?? probeVersion;
     this.clock = deps.clock ?? monotonic;
     this.sleep = deps.sleep ?? realSleep;
+    this.addonProblem = deps.addonProblem ?? (() => ankiConnectProblem());
   }
   static fromEnv() {
     return new _AnkiLauncher(launchSettingsFromEnv());
@@ -47981,6 +48002,8 @@ var AnkiLauncher = class _AnkiLauncher {
    */
   async recover(baseUrl) {
     if (!isLocal(baseUrl)) return false;
+    const problem = this.addonProblem();
+    if (problem !== null) throw new AnkiLaunchError(problem);
     if (!this.settings.enabled) {
       throw new AnkiLaunchError(
         `Anki is closed (nothing is listening at ${baseUrl}). Ask the user to open Anki. ${ENABLE_HINT}`

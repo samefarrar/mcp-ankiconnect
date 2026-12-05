@@ -30,6 +30,7 @@ import httpx
 from mcp.types import CallToolResult, TextContent
 
 from .ankiconnect_client import AnkiConnectionError
+from .ankiconnect_url import ankiconnect_problem
 
 logger = logging.getLogger(__name__)
 
@@ -230,12 +231,14 @@ class AnkiLauncher:
         probe: Probe = probe_version,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        addon_problem: Callable[[], str | None] = ankiconnect_problem,
     ) -> None:
         self.settings = settings
         self._spawn = spawn
         self._probe = probe
         self._clock = clock
         self._sleep = sleep
+        self._addon_problem = addon_problem
         self._lock = asyncio.Lock()
         self._failed_at: float | None = None
         self._failure = ""
@@ -255,6 +258,9 @@ class AnkiLauncher:
         """
         if not is_local(base_url):
             return False
+        problem = self._addon_problem()
+        if problem is not None:
+            raise AnkiLaunchError(problem)  # opening Anki would not help
         if not self.settings.enabled:
             raise AnkiLaunchError(
                 f"Anki is closed (nothing is listening at {base_url}). "

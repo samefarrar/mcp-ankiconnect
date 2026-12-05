@@ -66,6 +66,50 @@ def _ankiconnect_settings(base: Path) -> dict[str, Any] | None:
     return None
 
 
+MISSING_ADDON = (
+    "AnkiConnect, the Anki add-on this needs, is not installed. Ask the user "
+    "to install it: in Anki, choose Tools > Add-ons > Get Add-ons..., enter "
+    f"the code {ANKIWEB_ADDON_ID}, press OK, then restart Anki."
+)
+DISABLED_ADDON = (
+    "The AnkiConnect add-on is installed but turned off. Ask the user to turn "
+    "it on: in Anki, choose Tools > Add-ons, select AnkiConnect, press Toggle "
+    "Enabled, then restart Anki."
+)
+
+
+def ankiconnect_problem(base: Path | None = None) -> str | None:
+    """Why AnkiConnect cannot answer, when Anki's own files say so; else None.
+
+    Why: a refused connection looks the same whether Anki is closed or the
+    add-on is missing, so the user used to be told to check several things.
+    Anki's add-on folder settles it, even while Anki is closed. None also
+    means "cannot tell" (no addons21 here), so callers carry on as before.
+    """
+    addons = (anki_base_dir() if base is None else base) / "addons21"
+    if not addons.is_dir():
+        return None
+    folder = _ankiconnect_folder(addons)
+    if folder is None:
+        return MISSING_ADDON
+    meta = _read_json(folder / "meta.json")
+    if isinstance(meta, dict) and meta.get("disabled") is True:
+        return DISABLED_ADDON
+    return None
+
+
+def _ankiconnect_folder(addons: Path) -> Path | None:
+    """The AnkiWeb install, else any add-on whose settings are AnkiConnect's."""
+    preferred = addons / ANKIWEB_ADDON_ID
+    if preferred.is_dir():
+        return preferred
+    for folder in sorted(p for p in addons.glob("*") if p.is_dir()):
+        settings = _merged_config(folder)
+        if settings is not None and "webBindPort" in settings:
+            return folder
+    return None
+
+
 def _merged_config(folder: Path) -> dict[str, Any] | None:
     """Defaults from config.json with the user's meta.json changes on top."""
     defaults = _read_json(folder / "config.json")

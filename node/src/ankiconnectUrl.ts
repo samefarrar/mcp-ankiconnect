@@ -83,6 +83,43 @@ function isDir(p: string): boolean {
   }
 }
 
+export const MISSING_ADDON =
+  "AnkiConnect, the Anki add-on this needs, is not installed. Ask the user " +
+  "to install it: in Anki, choose Tools > Add-ons > Get Add-ons..., enter " +
+  `the code ${ANKIWEB_ADDON_ID}, press OK, then restart Anki.`;
+export const DISABLED_ADDON =
+  "The AnkiConnect add-on is installed but turned off. Ask the user to turn " +
+  "it on: in Anki, choose Tools > Add-ons, select AnkiConnect, press Toggle " +
+  "Enabled, then restart Anki.";
+
+/**
+ * Why AnkiConnect cannot answer, when Anki's own files say so; else null.
+ *
+ * Why: a refused connection looks the same whether Anki is closed or the
+ * add-on is missing, so the user used to be told to check several things.
+ * Anki's add-on folder settles it, even while Anki is closed. Null also means
+ * "cannot tell" (no addons21 here), so callers carry on as before.
+ */
+export function ankiConnectProblem(base: string = ankiBaseDir()): string | null {
+  const addons = path.join(base, "addons21");
+  if (!isDir(addons)) return null;
+  const folder = ankiConnectFolder(addons);
+  if (folder === null) return MISSING_ADDON;
+  const meta = readJson(path.join(folder, "meta.json"));
+  return isPlainObject(meta) && meta.disabled === true ? DISABLED_ADDON : null;
+}
+
+/** The AnkiWeb install, else any add-on whose settings are AnkiConnect's. */
+function ankiConnectFolder(addons: string): string | null {
+  const preferred = path.join(addons, ANKIWEB_ADDON_ID);
+  if (isDir(preferred)) return preferred;
+  for (const folder of otherFolders(addons, preferred)) {
+    const settings = mergedConfig(folder);
+    if (settings !== null && "webBindPort" in settings) return folder;
+  }
+  return null;
+}
+
 /** Defaults from config.json with the user's meta.json changes on top. */
 function mergedConfig(folder: string): Settings | null {
   const defaults = readJson(path.join(folder, "config.json"));

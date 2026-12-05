@@ -69,6 +69,7 @@ class FakeAnki:
 
 
 def make_launcher(anki: FakeAnki, clock: FakeClock, **overrides) -> AnkiLauncher:
+    addon_problem = overrides.pop("addon_problem", lambda: None)
     settings = LaunchSettings(
         enabled=overrides.pop("enabled", True),
         timeout=overrides.pop("timeout", 30.0),
@@ -81,6 +82,7 @@ def make_launcher(anki: FakeAnki, clock: FakeClock, **overrides) -> AnkiLauncher
         probe=anki.probe,
         clock=clock,
         sleep=clock.sleep,
+        addon_problem=addon_problem,
     )
 
 
@@ -173,6 +175,19 @@ async def test_recover_disabled_says_how_to_enable():
     message = str(excinfo.value)
     assert "closed" in message
     assert "ANKI_AUTO_LAUNCH" in message
+
+
+async def test_recover_reports_a_missing_addon_without_launching():
+    """Regression: with AnkiConnect missing, the server opened Anki, waited
+    the full timeout, then guessed between the profile picker and the add-on.
+    Anki's add-on folder says which, so say it at once."""
+    anki, clock = FakeAnki(ready_after=0), FakeClock()
+    launcher = make_launcher(anki, clock, addon_problem=lambda: "AnkiConnect is not installed.")
+    with pytest.raises(AnkiConnectionError) as excinfo:
+        await launcher.recover(URL)
+    assert str(excinfo.value) == "AnkiConnect is not installed."
+    assert anki.spawned == []
+    assert clock.now == 1000.0  # no waiting
 
 
 async def test_recover_skips_remote_hosts():

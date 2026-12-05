@@ -50,12 +50,18 @@ class FakeAnkiApp {
   };
 }
 
-function makeLauncher(app: FakeAnkiApp, clock: FakeClock, overrides: Partial<LaunchSettings> = {}) {
+function makeLauncher(
+  app: FakeAnkiApp,
+  clock: FakeClock,
+  overrides: Partial<LaunchSettings> = {},
+  addonProblem: () => string | null = () => null,
+) {
   return new AnkiLauncher(launchSettings({ timeout: 30.0, platform: "darwin", ...overrides }), {
     spawn: (c) => app.spawn(c),
     probe: app.probe,
     clock: clock.clock,
     sleep: clock.sleep,
+    addonProblem,
   });
 }
 
@@ -116,6 +122,19 @@ describe("launcher", () => {
     expect(error.message).toContain("closed");
     expect(error.message).toContain("ANKI_AUTO_LAUNCH");
     expect(app.spawned).toEqual([]);
+  });
+
+  // Regression: with AnkiConnect missing, the server opened Anki, waited the
+  // full timeout, then guessed between the profile picker and the add-on.
+  it("reports a missing add-on at once, without launching", async () => {
+    const app = new FakeAnkiApp(0);
+    const clock = new FakeClock();
+    const launcher = makeLauncher(app, clock, {}, () => "AnkiConnect is not installed.");
+    const error = await launcher.recover(URL).catch((e) => e);
+    expect(error).toBeInstanceOf(AnkiConnectionError);
+    expect(error.message).toBe("AnkiConnect is not installed.");
+    expect(app.spawned).toEqual([]);
+    expect(clock.now).toBe(1000.0);
   });
 
   it("skips remote hosts", async () => {

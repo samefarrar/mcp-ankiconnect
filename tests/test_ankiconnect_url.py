@@ -14,6 +14,7 @@ import pytest
 from mcp_ankiconnect.ankiconnect_url import (
     DEFAULT_URL,
     anki_base_dir,
+    ankiconnect_problem,
     resolve_ankiconnect_url,
 )
 
@@ -97,3 +98,43 @@ def test_base_dir_respects_anki_base_override(tmp_path):
 )
 def test_base_dir_per_platform(tmp_path, platform, env, expected):
     assert anki_base_dir(env, platform, tmp_path) == tmp_path / expected
+
+
+# --- telling a missing or disabled AnkiConnect apart -------------------------
+# Why: a refused connection looks the same whether Anki is closed or the
+# add-on is missing, so the user was told to "check" several things. Anki's
+# own add-on folder settles which it is.
+
+
+def test_problem_is_none_when_anki_folder_is_absent(tmp_path):
+    """No addons21 at all: Anki may live elsewhere, so claim nothing."""
+    assert ankiconnect_problem(tmp_path) is None
+
+
+def test_problem_names_the_missing_addon_and_its_code(tmp_path):
+    _addon(tmp_path, "1234567", {"some": "other add-on"})
+    problem = ankiconnect_problem(tmp_path)
+    assert problem is not None
+    assert "not installed" in problem
+    assert "Tools > Add-ons > Get Add-ons" in problem
+    assert ADDON_ID in problem
+
+
+def test_problem_is_none_when_ankiconnect_is_installed(tmp_path):
+    _addon(tmp_path, ADDON_ID, {"webBindPort": 8765})
+    assert ankiconnect_problem(tmp_path) is None
+
+
+def test_problem_finds_ankiconnect_under_another_folder_name(tmp_path):
+    _addon(tmp_path, "AnkiConnectDev", {"webBindPort": 8765})
+    assert ankiconnect_problem(tmp_path) is None
+
+
+def test_problem_says_how_to_turn_on_a_disabled_ankiconnect(tmp_path):
+    _addon(tmp_path, ADDON_ID, {"webBindPort": 8765})
+    meta = tmp_path / "addons21" / ADDON_ID / "meta.json"
+    meta.write_text(json.dumps({"disabled": True}))
+    problem = ankiconnect_problem(tmp_path)
+    assert problem is not None
+    assert "turned off" in problem
+    assert "Toggle Enabled" in problem

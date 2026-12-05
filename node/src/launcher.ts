@@ -17,6 +17,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { spawn as nodeSpawn } from "node:child_process";
 import path from "node:path";
 
+import { ankiConnectProblem } from "./ankiconnectUrl.js";
 import { realSleep, type Sleep } from "./client.js";
 import { AnkiLaunchError } from "./exceptions.js";
 import { pyFloatParse, pyFormat0f, pyRepr, pyStrip } from "./pyfmt.js";
@@ -198,6 +199,8 @@ export interface LauncherDeps {
   probe?: Probe;
   clock?: Clock;
   sleep?: Sleep;
+  /** Why AnkiConnect cannot answer, from Anki's files; null if unknown. */
+  addonProblem?: () => string | null;
 }
 
 const monotonic: Clock = () => performance.now() / 1000;
@@ -208,6 +211,7 @@ export class AnkiLauncher {
   private readonly probe: Probe;
   private readonly clock: Clock;
   private readonly sleep: Sleep;
+  private readonly addonProblem: () => string | null;
   /** Tail of the single-flight queue (Python: asyncio.Lock). */
   private lock: Promise<void> = Promise.resolve();
   private failedAt: number | null = null;
@@ -219,6 +223,7 @@ export class AnkiLauncher {
     this.probe = deps.probe ?? probeVersion;
     this.clock = deps.clock ?? monotonic;
     this.sleep = deps.sleep ?? realSleep;
+    this.addonProblem = deps.addonProblem ?? (() => ankiConnectProblem());
   }
 
   static fromEnv(): AnkiLauncher {
@@ -233,6 +238,8 @@ export class AnkiLauncher {
    */
   async recover(baseUrl: string): Promise<boolean> {
     if (!isLocal(baseUrl)) return false;
+    const problem = this.addonProblem();
+    if (problem !== null) throw new AnkiLaunchError(problem); // launching won't help
     if (!this.settings.enabled) {
       throw new AnkiLaunchError(
         `Anki is closed (nothing is listening at ${baseUrl}). ` +

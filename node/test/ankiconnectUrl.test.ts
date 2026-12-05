@@ -5,7 +5,12 @@ import path from "node:path";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { ankiBaseDir, DEFAULT_URL, resolveAnkiConnectUrl } from "../src/ankiconnectUrl.js";
+import {
+  ankiBaseDir,
+  ankiConnectProblem,
+  DEFAULT_URL,
+  resolveAnkiConnectUrl,
+} from "../src/ankiconnectUrl.js";
 
 const ADDON_ID = "2055492159";
 let tmp: string;
@@ -91,5 +96,34 @@ describe("ankiBaseDir", () => {
     ["win32", { APPDATA: "/appdata" }, "/appdata/Anki2"],
   ])("per platform: %s %j", (platform, env, expected) => {
     expect(ankiBaseDir(env, platform, tmp)).toBe(path.resolve(tmp, expected));
+  });
+});
+
+// A refused connection looks the same whether Anki is closed or the add-on is
+// missing; Anki's own add-on folder settles which (mirrors the Python tests).
+describe("ankiConnectProblem", () => {
+  it("claims nothing when there is no addons21 folder", () => {
+    expect(ankiConnectProblem(base)).toBeNull();
+  });
+
+  it("names the missing add-on and its code", () => {
+    addon("1234567", { some: "other add-on" });
+    const problem = ankiConnectProblem(base);
+    expect(problem).toContain("not installed");
+    expect(problem).toContain("Tools > Add-ons > Get Add-ons");
+    expect(problem).toContain("2055492159");
+  });
+
+  it("is null when AnkiConnect is installed, under any folder name", () => {
+    addon("AnkiConnectDev", { webBindPort: 8765 });
+    expect(ankiConnectProblem(base)).toBeNull();
+  });
+
+  it("says how to turn on a disabled AnkiConnect", () => {
+    addon("2055492159", { webBindPort: 8765 });
+    writeFileSync(path.join(base, "addons21", "2055492159", "meta.json"), JSON.stringify({ disabled: true }));
+    const problem = ankiConnectProblem(base);
+    expect(problem).toContain("turned off");
+    expect(problem).toContain("Toggle Enabled");
   });
 });
