@@ -96,7 +96,7 @@ You need the Claude desktop app and Anki on the same computer.
 
 1. In Anki, go to Tools > Add-ons > Get Add-ons, enter `2055492159` (AnkiConnect) and restart Anki.
 2. Download
-   [`ankiconnect.mcpb`](https://github.com/samefarrar/mcp-ankiconnect/raw/master/bundle/ankiconnect.mcpb)
+   [`ankiconnect.mcpb`](https://github.com/samefarrar/mcp-ankiconnect/releases/latest/download/ankiconnect.mcpb)
    and open it with Claude, which installs it as an extension.
 3. Add the skills, which teach Claude how to write and judge cards: add the marketplace
    `samefarrar/mcp-ankiconnect` and install `ankiconnect-skills`. With Claude Code, that's:
