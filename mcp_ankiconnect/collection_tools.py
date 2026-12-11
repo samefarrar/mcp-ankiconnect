@@ -14,7 +14,7 @@ import logging
 import os
 import time
 from datetime import date, datetime, timedelta
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any, NotRequired
 
 from mcp.server.fastmcp import Image
@@ -196,26 +196,141 @@ async def create_deck(deck: str) -> str:
     return f"Deck '{name}' is ready (ID {deck_id})."
 
 
-_last_sync = float("-inf")  # per process; ANKI_SYNC_COOLDOWN seconds, 0 = always sync
+_last_sync = float("-inf")  # per process; used only when ANKI_STATE_FILE is unset
+SESSION_GAP_MS = 10 * 60 * 1000  # a gap this long between reviews ends a session
+
+
+def _state_file() -> Path | None:
+    path = os.environ.get("ANKI_STATE_FILE")
+    return Path(path) if path else None
+
+
+def _read_last_sync() -> dict | None:
+    """The last successful AnkiWeb sync, by anything: {"at": epoch seconds, "by": str}.
+
+    Why a file: the timer (tick.sh) also syncs, outside this process, and the
+    server restarts. One file is the only record all of them share.
+    """
+    path = _state_file()
+    if path is None:
+        return None
+    try:
+        data = json.loads(path.read_text())
+        return {"at": float(data["at"]), "by": str(data.get("by", "?"))}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _write_last_sync(by: str) -> None:
+    path = _state_file()
+    if path is None:
+        return
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps({"at": time.time(), "by": by}))
+    tmp.replace(path)
+
+
+def _iso(ms: float) -> str:
+    return datetime.fromtimestamp(ms / 1000).astimezone().isoformat(timespec="seconds")
+
+
+def _summarise_activity(rows: list[list], day_start_ms: float) -> dict:
+    """Turn review-log rows into today's totals and the latest session.
+
+    A session is the run of reviews ending at the most recent one, with no gap
+    over ten minutes. Manual reschedules (ease 0) are not reviews. Parent and
+    subdeck queries return the same rows, so they are de-duplicated by id.
+    """
+    by_id = {int(r[0]): r for r in rows if int(r[3]) > 0}
+    revs = [by_id[i] for i in sorted(by_id)]
+    today = [r for r in revs if r[0] >= day_start_ms]
+    out: dict = {
+        "reviewed_today": len(today),
+        "minutes_today": round(sum(r[7] for r in today) / 60000, 1),
+        "last_review_at": None,
+        "last_session": None,
+    }
+    if not revs:
+        return out
+    session = [revs[-1]]
+    for r in reversed(revs[:-1]):
+        if session[0][0] - r[0] > SESSION_GAP_MS:
+            break
+        session.insert(0, r)
+    out["last_review_at"] = _iso(revs[-1][0])
+    out["last_session"] = {
+        "start": _iso(session[0][0] - session[0][7]),
+        "end": _iso(session[-1][0]),
+        "reviews": len(session),
+        "minutes": round(sum(r[7] for r in session) / 60000, 1),
+    }
+    return out
+
+
+async def _activity(anki: AnkiConnectClient, now: datetime) -> dict:
+    day = _anki_today(now, ANKI_DAY_ROLLOVER_HOUR)
+    day_start = datetime.combine(day, datetime.min.time(), tzinfo=now.tzinfo) + timedelta(
+        hours=ANKI_DAY_ROLLOVER_HOUR
+    )
+    since_ms = int((now - timedelta(hours=36)).timestamp() * 1000)
+    rows: list[list] = []
+    for deck in await anki.deck_names():
+        rows += await anki.card_reviews(deck=deck, start_id=since_ms)
+    return _summarise_activity(rows, day_start.timestamp() * 1000)
+
+
+async def _status(anki: AnkiConnectClient, **extra: Any) -> str:
+    now = datetime.now().astimezone()
+    last = _read_last_sync()
+    status: dict = {
+        "last_synced_at": _iso(last["at"] * 1000) if last else None,
+        "synced_minutes_ago": round((time.time() - last["at"]) / 60, 1) if last else None,
+        "synced_by": last["by"] if last else None,
+        **extra,
+        **await _activity(anki, now),
+        "note": (
+            "Reviews are as of last_synced_at. Anything done on his phone or "
+            "Mac since then is not here until `sync` runs."
+        ),
+    }
+    return json.dumps(status)
 
 
 @mcp.tool(annotations=NETWORK)
 @handle_anki_connection_error
 async def sync() -> str:
-    """Sync the collection with AnkiWeb.
+    """Sync the collection with AnkiWeb, then report what he has been doing.
 
-    Call this before a review session, so cards reviewed on other devices are
-    included, and again afterwards. The user must be logged in to AnkiWeb in
-    Anki.
+    Call this before answering anything about Anki, reviews, his study today or
+    how long he has been at it, so cards reviewed on other devices are
+    included. Returns JSON: when it last synced and by what, reviews and
+    minutes today, and his latest review session (start, end, count, minutes).
+    A sync under ANKI_SYNC_COOLDOWN seconds ago (by anything) is skipped.
+    The user must be logged in to AnkiWeb in Anki.
     """
     global _last_sync
     cooldown = float(os.environ.get("ANKI_SYNC_COOLDOWN", "0"))
-    if cooldown and time.monotonic() - _last_sync < cooldown:
-        return "Synced moments ago; skipped."
+    last = _read_last_sync()
+    ago = time.time() - last["at"] if last else time.monotonic() - _last_sync
     async with get_anki_client() as anki:
+        if cooldown and ago < cooldown:
+            return await _status(anki, sync="skipped: synced moments ago")
         await anki.sync()
-    _last_sync = time.monotonic()
-    return "Sync with AnkiWeb complete."
+        _last_sync = time.monotonic()
+        _write_last_sync("sync tool")
+        return await _status(anki, sync="done")
+
+
+@mcp.tool(annotations=READ_ONLY)
+@handle_anki_connection_error
+async def anki_status() -> str:
+    """When Anki last synced with AnkiWeb, and his recent review activity.
+
+    Read-only and instant: it does not sync. Use it to say how fresh the
+    numbers are; call `sync` first when freshness matters. Same JSON as `sync`.
+    """
+    async with get_anki_client() as anki:
+        return await _status(anki)
 
 
 # --- Review analytics ---

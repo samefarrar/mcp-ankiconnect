@@ -6,6 +6,7 @@ no running Anki instance is needed.
 
 import base64
 import json
+import time
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -25,6 +26,8 @@ from mcp_ankiconnect.collection_tools import (
     list_tags,
     retrieve_media_file,
     sync,
+    anki_status,
+    _summarise_activity,
 )
 
 
@@ -37,6 +40,8 @@ def anki():
         "get_tags",
         "create_deck",
         "sync",
+        "deck_names",
+        "card_reviews",
         "get_num_cards_reviewed_by_day",
         "find_cards",
         "cards_info",
@@ -178,10 +183,67 @@ async def test_create_deck_rejects_blank_name(anki):
     assert (await create_deck("  ")).startswith("SYSTEM_ERROR:")
 
 
-async def test_sync_invokes_anki_sync(anki):
-    result = await sync()
+@pytest.fixture
+def state(tmp_path, monkeypatch, anki):
+    monkeypatch.setenv("ANKI_STATE_FILE", str(tmp_path / "sync.json"))
+    anki.deck_names.return_value = ["Learning"]
+    anki.card_reviews.return_value = []
+    return tmp_path / "sync.json"
+
+
+async def test_sync_invokes_anki_sync_and_records_it(anki, state):
+    payload = json.loads(await sync())
     anki.sync.assert_awaited_once_with()
-    assert "Sync" in result
+    assert payload["sync"] == "done"
+    assert payload["synced_by"] == "sync tool"
+    assert json.loads(state.read_text())["by"] == "sync tool"
+
+
+async def test_sync_skips_when_anything_synced_inside_the_cooldown(anki, state, monkeypatch):
+    monkeypatch.setenv("ANKI_SYNC_COOLDOWN", "300")
+    state.write_text(json.dumps({"at": time.time() - 60, "by": "timer"}))
+    payload = json.loads(await sync())
+    anki.sync.assert_not_awaited()
+    assert payload["sync"].startswith("skipped")
+    assert payload["synced_by"] == "timer"
+
+
+async def test_anki_status_does_not_sync_and_reports_age(anki, state):
+    state.write_text(json.dumps({"at": time.time() - 1200, "by": "timer"}))
+    payload = json.loads(await anki_status())
+    anki.sync.assert_not_awaited()
+    assert 19 < payload["synced_minutes_ago"] < 21
+
+
+async def test_anki_status_without_a_state_file_says_unknown(anki, monkeypatch):
+    monkeypatch.delenv("ANKI_STATE_FILE", raising=False)
+    anki.deck_names.return_value = []
+    payload = json.loads(await anki_status())
+    assert payload["last_synced_at"] is None
+
+
+def _rev(id_ms, time_ms=10_000, ease=3):
+    return [id_ms, 1, 0, ease, 1, 0, 2500, time_ms, 1]
+
+
+def test_summarise_activity_finds_the_latest_session():
+    t = 1_800_000_000_000
+    rows = [
+        _rev(t - 3 * 3600_000),  # an earlier session, hours before
+        _rev(t - 20 * 60_000, 30_000),
+        _rev(t - 10 * 60_000, 30_000),
+        _rev(t, 60_000),
+        _rev(t - 5, 0, ease=0),  # manual reschedule: not a review
+    ]
+    out = _summarise_activity(rows + rows, day_start_ms=t - 4 * 3600_000)  # duplicates dropped
+    assert out["reviewed_today"] == 4
+    assert out["last_session"]["reviews"] == 3
+    assert out["last_session"]["minutes"] == 2.0
+    assert out["minutes_today"] == 2.2
+
+
+def test_summarise_activity_with_no_reviews():
+    assert _summarise_activity([], 0)["last_session"] is None
 
 
 # --- review stats ---

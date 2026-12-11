@@ -66,6 +66,7 @@ class AnkiAction(str, Enum):
     FORGET_CARDS = "forgetCards"
     RELEARN_CARDS = "relearnCards"
     GET_REVIEWS_OF_CARDS = "getReviewsOfCards"
+    CARD_REVIEWS = "cardReviews"
     # --- feature-parity additions ---
     MULTI = "multi"
     SET_SPECIFIC_VALUE_OF_CARD = "setSpecificValueOfCard"
@@ -391,6 +392,11 @@ class AnkiConnectClient:
     async def get_reviews_of_cards(self, cards: list[int]) -> dict:
         """Returns {card_id_str: [review_entry_dict, ...]}."""
         return await self.invoke(AnkiAction.GET_REVIEWS_OF_CARDS, cards=cards)
+
+    async def card_reviews(self, deck: str, start_id: int) -> list[list]:
+        """Review-log rows [id_ms, card, usn, ease, ivl, last_ivl, factor, time_ms, type]
+        for one deck (subdecks included) answered at or after `start_id` (ms)."""
+        return await self.invoke(AnkiAction.CARD_REVIEWS, deck=deck, startID=start_id)
 
     # --- Feature-parity wrappers ---
     async def _multi(
