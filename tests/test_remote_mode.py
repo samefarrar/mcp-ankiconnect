@@ -90,6 +90,8 @@ async def test_sync_cooldown_skips_a_second_sync(monkeypatch):
             return None
         async def sync(self):
             count.append(1)
+        async def deck_names(self):
+            return []
 
     monkeypatch.setattr(ct, "get_anki_client", lambda: Fake())
     await ct.sync()
