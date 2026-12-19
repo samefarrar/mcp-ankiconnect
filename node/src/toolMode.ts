@@ -26,6 +26,17 @@ export function toolMode(mode?: string): "all" | "safe" | "read" {
 }
 
 export function applyToolMode(ctx: ToolContext, mode?: string): void {
+  // ANKI_ONLY="a,b": keep just these tools (a narrow view, e.g. numbers-only for Voyager).
+  const only = (process.env.ANKI_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (only.length) {
+    for (const [name, entry] of [...ctx.tools]) {
+      if (!only.includes(name)) {
+        entry.tool.remove();
+        ctx.tools.delete(name);
+      }
+    }
+    return;
+  }
   const chosen = toolMode(mode);
   if (chosen === "all") return;
   for (const [name, entry] of [...ctx.tools]) {

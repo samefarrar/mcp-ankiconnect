@@ -17,6 +17,7 @@ import { register as registerCollection } from "./tools/collection.js";
 import { register as registerCore } from "./tools/core.js";
 import { register as registerEdit } from "./tools/edit.js";
 import { register as registerOcclusion } from "./tools/occlusion.js";
+import { register as registerOps } from "./tools/ops.js";
 import { VERSION } from "./version.js";
 
 export const SERVER_NAME = "mcp-ankiconnect";
@@ -43,6 +44,7 @@ export function createServer(options: CreateServerOptions = {}): {
   registerEdit(server, ctx);
   // Node-only tools come after every tool the Python server has.
   registerOcclusion(server, ctx);
+  registerOps(server, ctx);
   registerPrompts(server, ctx);
   advertiseEmptyPrompts(server);
   applyToolMode(ctx, options.toolMode);

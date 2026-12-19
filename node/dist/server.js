@@ -16319,18 +16319,18 @@ var require_object_inspect = __commonJS({
       }
       if (isError(obj)) {
         var errorDepth = enter();
-        var parts = arrObjKeys(obj, inspect);
+        var parts2 = arrObjKeys(obj, inspect);
         if (!("cause" in Error.prototype) && "cause" in obj && !isEnumerable.call(obj, "cause")) {
-          parts = $concat.call(["[cause]: " + inspect(obj.cause)], parts);
+          parts2 = $concat.call(["[cause]: " + inspect(obj.cause)], parts2);
         }
-        leaveIfEmpty(parts, errorDepth);
-        if (parts.length === 0) {
+        leaveIfEmpty(parts2, errorDepth);
+        if (parts2.length === 0) {
           return "[" + String(obj) + "]";
         }
         if (layout) {
-          return breakLines(parts, bracesOf("{ [" + String(obj) + "]", "}", "", " "), layout);
+          return breakLines(parts2, bracesOf("{ [" + String(obj) + "]", "}", "", " "), layout);
         }
-        return "{ [" + String(obj) + "] " + $join.call(parts, ", ") + " }";
+        return "{ [" + String(obj) + "] " + $join.call(parts2, ", ") + " }";
       }
       if (typeof obj === "object" && customInspect) {
         if (inspectSymbol && typeof obj[inspectSymbol] === "function" && utilInspect) {
@@ -17698,8 +17698,8 @@ var require_get_intrinsic = __commonJS({
       if ($exec(/^%?[^%]*%?$/, name) === null) {
         throw new $SyntaxError("`%` may not be present anywhere but at the beginning and end of the intrinsic name");
       }
-      var parts = stringToPath(name);
-      var intrinsicBaseName = parts.length > 0 ? parts[0] : "";
+      var parts2 = stringToPath(name);
+      var intrinsicBaseName = parts2.length > 0 ? parts2[0] : "";
       var intrinsic = getBaseIntrinsic("%" + intrinsicBaseName + "%", allowMissing);
       var intrinsicRealName = intrinsic.name;
       var value = intrinsic.value;
@@ -17707,10 +17707,10 @@ var require_get_intrinsic = __commonJS({
       var alias = intrinsic.alias;
       if (alias) {
         intrinsicBaseName = alias[0];
-        $spliceApply(parts, $concat([0, 1], alias));
+        $spliceApply(parts2, $concat([0, 1], alias));
       }
-      for (var i = 1, isOwn = true; i < parts.length; i += 1) {
-        var part = parts[i];
+      for (var i = 1, isOwn = true; i < parts2.length; i += 1) {
+        var part = parts2[i];
         var first = $strSlice(part, 0, 1);
         var last = $strSlice(part, -1);
         if ((first === '"' || first === "'" || first === "`" || (last === '"' || last === "'" || last === "`")) && first !== last) {
@@ -17730,7 +17730,7 @@ var require_get_intrinsic = __commonJS({
             }
             return void undefined2;
           }
-          if ($gOPD && i + 1 >= parts.length) {
+          if ($gOPD && i + 1 >= parts2.length) {
             var desc = $gOPD(value, part);
             isOwn = !!desc;
             if (isOwn && "get" in desc && !("originalValue" in desc.get)) {
@@ -18805,34 +18805,34 @@ var require_parse = __commonJS({
       var cleanStr = options.ignoreQueryPrefix ? str.replace(/^\?/, "") : str;
       cleanStr = cleanStr.replace(/%5B/gi, "[").replace(/%5D/gi, "]");
       var limit = options.parameterLimit === Infinity ? void 0 : options.parameterLimit;
-      var parts = cleanStr.split(
+      var parts2 = cleanStr.split(
         options.delimiter,
         options.throwOnLimitExceeded && typeof limit !== "undefined" ? limit + 1 : limit
       );
-      if (options.throwOnLimitExceeded && typeof limit !== "undefined" && parts.length > limit) {
+      if (options.throwOnLimitExceeded && typeof limit !== "undefined" && parts2.length > limit) {
         throw new RangeError("Parameter limit exceeded. Only " + limit + " parameter" + (limit === 1 ? "" : "s") + " allowed.");
       }
       var skipIndex = -1;
       var i;
       var charset = options.charset;
       if (options.charsetSentinel) {
-        for (i = 0; i < parts.length; ++i) {
-          if (parts[i].indexOf("utf8=") === 0) {
-            if (parts[i] === charsetSentinel) {
+        for (i = 0; i < parts2.length; ++i) {
+          if (parts2[i].indexOf("utf8=") === 0) {
+            if (parts2[i] === charsetSentinel) {
               charset = "utf-8";
-            } else if (parts[i] === isoSentinel) {
+            } else if (parts2[i] === isoSentinel) {
               charset = "iso-8859-1";
             }
             skipIndex = i;
-            i = parts.length;
+            i = parts2.length;
           }
         }
       }
-      for (i = 0; i < parts.length; ++i) {
+      for (i = 0; i < parts2.length; ++i) {
         if (i === skipIndex) {
           continue;
         }
-        var part = parts[i];
+        var part = parts2[i];
         var bracketEqualsPos = part.indexOf("]=");
         var pos = bracketEqualsPos === -1 ? part.indexOf("=") : bracketEqualsPos + 1;
         var isEmptyBracketKey = pos > 1 && part.slice(pos - 2, pos) === "[]";
@@ -19526,7 +19526,7 @@ var require_view = __commonJS({
     var dirname = path5.dirname;
     var basename = path5.basename;
     var extname = path5.extname;
-    var join = path5.join;
+    var join2 = path5.join;
     var resolve = path5.resolve;
     module.exports = View;
     function View(name, options) {
@@ -19588,12 +19588,12 @@ var require_view = __commonJS({
     };
     View.prototype.resolve = function resolve2(dir, file) {
       var ext = this.ext;
-      var path6 = join(dir, file);
+      var path6 = join2(dir, file);
       var stat = tryStat(path6);
       if (stat && stat.isFile()) {
         return path6;
       }
-      path6 = join(dir, basename(file, ext), "index" + ext);
+      path6 = join2(dir, basename(file, ext), "index" + ext);
       stat = tryStat(path6);
       if (stat && stat.isFile()) {
         return path6;
@@ -20019,15 +20019,15 @@ var require_ipaddr = __commonJS({
         }
       };
       ipaddr.IPv6 = (function() {
-        function IPv6(parts, zoneId) {
+        function IPv6(parts2, zoneId) {
           var i, k, l, len, part, ref;
-          if (parts.length === 16) {
+          if (parts2.length === 16) {
             this.parts = [];
             for (i = k = 0; k <= 14; i = k += 2) {
-              this.parts.push(parts[i] << 8 | parts[i + 1]);
+              this.parts.push(parts2[i] << 8 | parts2[i + 1]);
             }
-          } else if (parts.length === 8) {
-            this.parts = parts;
+          } else if (parts2.length === 8) {
+            this.parts = parts2;
           } else {
             throw new Error("ipaddr: ipv6 part count should be 8 or 16");
           }
@@ -20198,7 +20198,7 @@ var require_ipaddr = __commonJS({
         "native": new RegExp("^(::)?(" + ipv6Part + ")?([0-9a-f]+)?(::)?(" + zoneIndex + ")?$", "i"),
         transitional: new RegExp("^((?:" + ipv6Part + ")|(?:::)(?:" + ipv6Part + ")?)" + (ipv4Part + "\\." + ipv4Part + "\\." + ipv4Part + "\\." + ipv4Part) + ("(" + zoneIndex + ")?$"), "i")
       };
-      expandIPv6 = function(string3, parts) {
+      expandIPv6 = function(string3, parts2) {
         var colonCount, lastColon, part, replacement, replacementCount, zoneId;
         if (string3.indexOf("::") !== string3.lastIndexOf("::")) {
           return null;
@@ -20219,10 +20219,10 @@ var require_ipaddr = __commonJS({
         if (string3.substr(-2, 2) === "::") {
           colonCount--;
         }
-        if (colonCount > parts) {
+        if (colonCount > parts2) {
           return null;
         }
-        replacementCount = parts - colonCount;
+        replacementCount = parts2 - colonCount;
         replacement = ":";
         while (replacementCount--) {
           replacement += "0:";
@@ -20234,7 +20234,7 @@ var require_ipaddr = __commonJS({
         if (string3[string3.length - 1] === ":") {
           string3 = string3.slice(0, -1);
         }
-        parts = (function() {
+        parts2 = (function() {
           var k, len, ref, results;
           ref = string3.split(":");
           results = [];
@@ -20245,7 +20245,7 @@ var require_ipaddr = __commonJS({
           return results;
         })();
         return {
-          parts,
+          parts: parts2,
           zoneId
         };
       };
@@ -20309,12 +20309,12 @@ var require_ipaddr = __commonJS({
         }
       };
       ipaddr.IPv4.parse = function(string3) {
-        var parts;
-        parts = this.parser(string3);
-        if (parts === null) {
+        var parts2;
+        parts2 = this.parser(string3);
+        if (parts2 === null) {
           throw new Error("ipaddr: string is not formatted like ip address");
         }
-        return new this(parts);
+        return new this(parts2);
       };
       ipaddr.IPv6.parse = function(string3) {
         var addr;
@@ -23860,7 +23860,7 @@ var require_send = __commonJS({
     var Stream = __require("stream");
     var util2 = __require("util");
     var extname = path5.extname;
-    var join = path5.join;
+    var join2 = path5.join;
     var normalize = path5.normalize;
     var resolve = path5.resolve;
     var sep = path5.sep;
@@ -24021,7 +24021,7 @@ var require_send = __commonJS({
         this.error(400);
         return res;
       }
-      var parts;
+      var parts2;
       if (root !== null) {
         if (path6) {
           path6 = normalize("." + sep + path6);
@@ -24031,18 +24031,18 @@ var require_send = __commonJS({
           this.error(403);
           return res;
         }
-        parts = path6.split(sep);
-        path6 = normalize(join(root, path6));
+        parts2 = path6.split(sep);
+        path6 = normalize(join2(root, path6));
       } else {
         if (UP_PATH_REGEXP.test(path6)) {
           debug('malicious path "%s"', path6);
           this.error(403);
           return res;
         }
-        parts = normalize(path6).split(sep);
+        parts2 = normalize(path6).split(sep);
         path6 = resolve(path6);
       }
-      if (containsDotFile(parts)) {
+      if (containsDotFile(parts2)) {
         debug('%s dotfile "%s"', this._dotfiles, path6);
         switch (this._dotfiles) {
           case "allow":
@@ -24165,7 +24165,7 @@ var require_send = __commonJS({
           if (err) return self2.onStatError(err);
           return self2.error(404);
         }
-        var p = join(path6, self2._index[i]);
+        var p = join2(path6, self2._index[i]);
         debug('stat "%s"', p);
         fs.stat(p, function(err2, stat) {
           if (err2) return next(err2);
@@ -24241,9 +24241,9 @@ var require_send = __commonJS({
       }
       return i > 1 ? "/" + str.substr(i) : str;
     }
-    function containsDotFile(parts) {
-      for (var i = 0; i < parts.length; i++) {
-        var part = parts[i];
+    function containsDotFile(parts2) {
+      for (var i = 0; i < parts2.length; i++) {
+        var part = parts2[i];
         if (part.length > 1 && part[0] === ".") {
           return true;
         }
@@ -28292,28 +28292,28 @@ var require_utils4 = __commonJS({
         if (left.length === 1 && left[0] === "") left.length = 0;
         if (right.length === 1 && right[0] === "") right.length = 0;
       }
-      const parts = left.concat(right);
+      const parts2 = left.concat(right);
       let hextetCount = 0;
-      for (let i = 0; i < parts.length; i++) {
-        const part = parts[i];
+      for (let i = 0; i < parts2.length; i++) {
+        const part = parts2[i];
         if (part === "") return void 0;
         if (part.indexOf(".") !== -1) {
-          if (i !== parts.length - 1 || compression !== -1 && right.length === 0 || !isIPv4(part)) return void 0;
+          if (i !== parts2.length - 1 || compression !== -1 && right.length === 0 || !isIPv4(part)) return void 0;
           hextetCount += 2;
           continue;
         }
         if (!isHextet(part)) return void 0;
-        parts[i] = parseInt(part, 16).toString(16);
+        parts2[i] = parseInt(part, 16).toString(16);
         hextetCount++;
       }
       if (compression === -1) {
         if (hextetCount !== 8) return void 0;
-        return compressIPv6ZeroRun(parts);
+        return compressIPv6ZeroRun(parts2);
       }
       if (hextetCount >= 8) return void 0;
-      const expanded = parts.slice(0, left.length);
+      const expanded = parts2.slice(0, left.length);
       for (let i = hextetCount; i < 8; i++) expanded.push("0");
-      for (let i = left.length; i < parts.length; i++) expanded.push(parts[i]);
+      for (let i = left.length; i < parts2.length; i++) expanded.push(parts2[i]);
       return compressIPv6ZeroRun(expanded);
     }
     function normalizeIPv6(host) {
@@ -32103,7 +32103,7 @@ var require_formats2 = __commonJS({
       return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
     }
     var DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
-    var DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    var DAYS2 = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     function date3(str) {
       const matches2 = DATE.exec(str);
       if (!matches2)
@@ -32111,7 +32111,7 @@ var require_formats2 = __commonJS({
       const year = +matches2[1];
       const month = +matches2[2];
       const day = +matches2[3];
-      return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
+      return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear(year) ? 29 : DAYS2[month]);
     }
     function compareDate(d1, d2) {
       if (!(d1 && d2))
@@ -38628,10 +38628,10 @@ var $ZodCIDRv4 = /* @__PURE__ */ $constructor("$ZodCIDRv4", (inst, def) => {
   $ZodStringFormat.init(inst, def);
 });
 function isValidCIDRv6(value) {
-  const parts = value.split("/");
-  if (parts.length !== 2)
+  const parts2 = value.split("/");
+  if (parts2.length !== 2)
     return false;
-  const [address, prefix] = parts;
+  const [address, prefix] = parts2;
   if (!prefix)
     return false;
   const prefixNum = Number(prefix);
@@ -41154,15 +41154,15 @@ function foldObjects(members2) {
     for (const key in object3.properties) {
       if (Object.prototype.hasOwnProperty.call(properties, key))
         continue;
-      const parts = [];
+      const parts2 = [];
       for (const other of objects) {
         const part = other.properties?.[key] ?? undeclaredConstraint(other);
         if (part === null || part === void 0)
           continue;
-        if (!parts.some((seen) => JSON.stringify(seen) === JSON.stringify(part)))
-          parts.push(part);
+        if (!parts2.some((seen) => JSON.stringify(seen) === JSON.stringify(part)))
+          parts2.push(part);
       }
-      const merged = parts.length === 1 ? parts[0] : foldObjects(parts) ?? { allOf: parts };
+      const merged = parts2.length === 1 ? parts2[0] : foldObjects(parts2) ?? { allOf: parts2 };
       assignProp(properties, key, merged);
     }
     for (const key of object3.required ?? [])
@@ -47438,6 +47438,7 @@ var AnkiAction = {
   FORGET_CARDS: "forgetCards",
   RELEARN_CARDS: "relearnCards",
   GET_REVIEWS_OF_CARDS: "getReviewsOfCards",
+  CARD_REVIEWS: "cardReviews",
   // --- feature-parity additions ---
   MULTI: "multi",
   SET_SPECIFIC_VALUE_OF_CARD: "setSpecificValueOfCard",
@@ -47779,6 +47780,10 @@ var AnkiConnectClient = class {
   /** Returns {card_id_str: [review_entry, ...]}. */
   getReviewsOfCards(cards) {
     return this.invoke(AnkiAction.GET_REVIEWS_OF_CARDS, { cards });
+  }
+  /** Review-log rows [id_ms, cid, usn, ease, ivl, lastIvl, factor, time_ms, type] of one deck since startID. */
+  cardReviews(deck, startID) {
+    return this.invoke(AnkiAction.CARD_REVIEWS, { deck, startID });
   }
   // --- Feature-parity wrappers ---------------------------------------------
   /**
@@ -56321,6 +56326,16 @@ function toolMode(mode) {
   return chosen;
 }
 function applyToolMode(ctx, mode) {
+  const only = (process.env.ANKI_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (only.length) {
+    for (const [name, entry] of [...ctx.tools]) {
+      if (!only.includes(name)) {
+        entry.tool.remove();
+        ctx.tools.delete(name);
+      }
+    }
+    return;
+  }
   const chosen = toolMode(mode);
   if (chosen === "all") return;
   for (const [name, entry] of [...ctx.tools]) {
@@ -56493,8 +56508,8 @@ import path3 from "node:path";
 function pyPathStr(p, platform = process.platform) {
   if (platform === "win32") return path3.win32.normalize(p);
   const root = p.startsWith("//") && !p.startsWith("///") ? "//" : p.startsWith("/") ? "/" : "";
-  const parts = p.split("/").filter((part) => part !== "" && part !== ".");
-  return root + parts.join("/") || ".";
+  const parts2 = p.split("/").filter((part) => part !== "" && part !== ".");
+  return root + parts2.join("/") || ".";
 }
 function userHome(name) {
   try {
@@ -56728,13 +56743,261 @@ function register2(server, ctx) {
   );
 }
 
-// src/tools/collection.ts
+// src/tools/ops.ts
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync as mkdirSync2, readFileSync as readFileSync5, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+// src/zone.ts
+import { readFileSync as readFileSync4 } from "node:fs";
+function zoneName() {
+  const file = process.env.ANKI_ZONE_FILE ?? "/zone";
+  try {
+    const name = readFileSync4(file, "utf8").trim();
+    if (name) {
+      new Intl.DateTimeFormat("en-GB", { timeZone: name });
+      return name;
+    }
+  } catch {
+  }
+  return process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+function parts(ms, tz) {
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+  const out = {};
+  for (const p of fmt.formatToParts(new Date(ms))) {
+    if (p.type !== "literal") out[p.type] = Number(p.value);
+  }
+  return out;
+}
+function offsetMinutes(ms, tz) {
+  const p = parts(ms, tz);
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return Math.round((asUtc - Math.floor(ms / 1e3) * 1e3) / 6e4);
+}
+function isoIn(ms, tz) {
+  const p = parts(ms, tz);
+  const off = offsetMinutes(ms, tz);
+  const pad = (n) => String(Math.abs(n)).padStart(2, "0");
+  const sign = off < 0 ? "-" : "+";
+  return `${String(p.year).padStart(4, "0")}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}${sign}${pad(Math.trunc(off / 60))}:${pad(off % 60)}`;
+}
+function ankiDayStartMs(nowMs, tz, rolloverHour) {
+  const shifted = parts(nowMs - rolloverHour * 36e5, tz);
+  const guess = Date.UTC(shifted.year, shifted.month - 1, shifted.day, rolloverHour);
+  return guess - offsetMinutes(guess - offsetMinutes(guess, tz) * 6e4, tz) * 6e4;
+}
+function ankiDay(ms, tz, rolloverHour) {
+  const p = parts(ms - rolloverHour * 36e5, tz);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+
+// src/tools/ops.ts
+var SESSION_GAP_MS = 10 * 60 * 1e3;
+function readLastSync() {
+  const path5 = process.env.ANKI_STATE_FILE;
+  if (!path5) return null;
+  try {
+    const data = JSON.parse(readFileSync5(path5, "utf8"));
+    const at = Number(data.at);
+    if (!Number.isFinite(at)) return null;
+    return { at, by: String(data.by ?? "?") };
+  } catch {
+    return null;
+  }
+}
+function writeLastSync(by) {
+  const path5 = process.env.ANKI_STATE_FILE;
+  if (!path5) return;
+  const tmp = `${path5}.tmp`;
+  writeFileSync(tmp, JSON.stringify({ at: Math.floor(Date.now() / 1e3), by }));
+  renameSync(tmp, path5);
+}
+var round1 = (n) => Math.round(n * 10) / 10;
+function summariseActivity(rows, dayStartMs, tz) {
+  const byId2 = /* @__PURE__ */ new Map();
+  for (const r of rows) if (Number(r[3]) > 0) byId2.set(Number(r[0]), r);
+  const revs = [...byId2.keys()].sort((a, b) => a - b).map((id) => byId2.get(id));
+  const today = revs.filter((r) => r[0] >= dayStartMs);
+  const out = {
+    reviewed_today: today.length,
+    minutes_today: round1(today.reduce((n, r) => n + r[7], 0) / 6e4),
+    last_review_at: null,
+    last_session: null
+  };
+  if (!revs.length) return out;
+  const session = [revs[revs.length - 1]];
+  for (let i = revs.length - 2; i >= 0; i--) {
+    if (session[0][0] - revs[i][0] > SESSION_GAP_MS) break;
+    session.unshift(revs[i]);
+  }
+  out.last_review_at = isoIn(revs[revs.length - 1][0], tz);
+  out.last_session = {
+    start: isoIn(session[0][0] - session[0][7], tz),
+    end: isoIn(session[session.length - 1][0], tz),
+    reviews: session.length,
+    minutes: round1(session.reduce((n, r) => n + r[7], 0) / 6e4)
+  };
+  return out;
+}
+async function activity(anki, nowMs, tz) {
+  const dayStart = ankiDayStartMs(nowMs, tz, ankiDayRolloverHour());
+  const since = nowMs - 36 * 36e5;
+  const rows = [];
+  for (const deck of await anki.deckNames()) rows.push(...await anki.cardReviews(deck, since));
+  return summariseActivity(rows, dayStart, tz);
+}
+async function statusJson(anki, extra = {}) {
+  const nowMs = Date.now();
+  const tz = zoneName();
+  const last = readLastSync();
+  return pyJsonDumps({
+    last_synced_at: last ? isoIn(last.at * 1e3, tz) : null,
+    synced_minutes_ago: last ? round1((nowMs / 1e3 - last.at) / 60) : null,
+    synced_by: last ? last.by : null,
+    ...extra,
+    ...await activity(anki, nowMs, tz),
+    note: "Reviews are as of last_synced_at. Anything done on his phone or Mac since then is not here until `sync` runs."
+  });
+}
+var DECKS = ["1 High", "2 Medium", "3 Low"];
+var DAYS = 14;
+var CLIP_MS = 6e4;
+var MIN_SAMPLES = 30;
+async function loadNumbers(anki, daysAhead, nowMs = Date.now()) {
+  const tz = zoneName();
+  const rollover = ankiDayRolloverHour();
+  const due = `prop:due<=${daysAhead} -is:suspended`;
+  const total = (await anki.findCards(due)).length;
+  const byDeck = {};
+  for (const d of DECKS) byDeck[d] = (await anki.findCards(`"deck:${d}" ${due}`)).length;
+  let newCards = 0;
+  for (const d of DECKS) newCards += (await anki.findCards(`"deck:${d}" is:new`)).length;
+  const since = nowMs - DAYS * 864e5;
+  const rated = await anki.findCards(`rated:${DAYS}`);
+  const reviews = rated.length ? await anki.getReviewsOfCards(rated) : {};
+  const perCardDay = /* @__PURE__ */ new Map();
+  let n = 0;
+  for (const [card, rs] of Object.entries(reviews)) {
+    for (const r of rs) {
+      if (r.id >= since && r.time > 0) {
+        const key = `${card}|${ankiDay(r.id, tz, rollover)}`;
+        perCardDay.set(key, (perCardDay.get(key) ?? 0) + Math.min(r.time, CLIP_MS));
+        n += 1;
+      }
+    }
+  }
+  const ok = n >= MIN_SAMPLES;
+  const sum = [...perCardDay.values()].reduce((a, b) => a + b, 0);
+  const secCardDay = ok ? Math.round(sum / perCardDay.size / 1e3 * 10) / 10 : null;
+  const secReview = ok ? Math.round(sum / n / 1e3 * 10) / 10 : null;
+  const perCard = ok ? Math.round(n / perCardDay.size * 100) / 100 : null;
+  const minutes = ok ? Math.ceil((total + newCards) * secCardDay / 300) * 5 : null;
+  return {
+    days_ahead: daysAhead,
+    due_cards: total,
+    due_by_deck: byDeck,
+    new_cards: newCards,
+    sec_per_card: secCardDay,
+    sec_per_review: secReview,
+    reviews_per_card: perCard,
+    pace_samples: n,
+    expected_minutes: minutes
+  };
+}
+async function rebuildYieldDecks(postMessage) {
+  const dir = process.env.ANKI_REBUILD_DIR ?? "/log/rebuild";
+  const waitMs = Number(process.env.ANKI_REBUILD_WAIT ?? "240") * 1e3;
+  mkdirSync2(dir, { recursive: true });
+  const req = join(dir, "request.json");
+  if (existsSync(req)) {
+    return { ok: false, refused: "a rebuild is already queued or running; try again in a minute" };
+  }
+  const rid = randomBytes(8).toString("hex");
+  const tmp = join(dir, `request-${rid}.tmp`);
+  writeFileSync(tmp, JSON.stringify({ id: rid, message: postMessage }));
+  renameSync(tmp, req);
+  const res = join(dir, `result-${rid}.json`);
+  const end = Date.now() + waitMs;
+  while (Date.now() < end) {
+    if (existsSync(res)) {
+      const out = JSON.parse(readFileSync5(res, "utf8"));
+      unlinkSync(res);
+      return out;
+    }
+    await sleep(1e3);
+  }
+  if (existsSync(req)) {
+    unlinkSync(req);
+    return { ok: false, error: "the host did not pick up the request (anki-decks-rebuild.path not running?)" };
+  }
+  return {
+    ok: false,
+    error: `no answer in ${Math.round(waitMs / 1e3)}s; the rebuild may still finish: check the decks before retrying`
+  };
+}
 var DESCRIPTIONS = {
+  anki_status: "When Anki last synced with AnkiWeb, and his recent review activity.\n\n    Read-only and instant: it does not sync. Use it to say how fresh the numbers are; call `sync` first when freshness matters. Same JSON as `sync`.\n    ",
+  rebuild_yield_decks: `Rebuild today's filtered decks 1 High / 2 Medium / 3 Low from what is due now, keeping the day's new-card pick.
+
+    Use when the decks are wrong or stale (cards moved out, a tag or topic fixed since the morning build). Touches filtered decks only: no review history, scheduling, notes or tags. Reuses today's saved pick of new cards (a new pick is drawn only if today's plan is missing, and the result says so). Syncs AnkiWeb before and after. Refuses while the morning job, another rebuild or a sync is running: try again in a few minutes. Safe to call repeatedly.
+
+    post_message: also post the "Anki decks ready" message to Sam (default off: he already had today's).
+    Returns {ok, day, decks: {deck: cards}, new_cards_in_pick, kept_pick, issues} or {ok: false, refused|error}.
+    `,
+  due_load: "Expected Anki workload, numbers only: cards due by the end of the day `days_ahead` from today (0 today, 1 tomorrow; suspended excluded), the count in each yield deck, new cards in today's yield decks, and the pace over the last 14 days: seconds per card per day including every repeat after a wrong answer or a learning step (sec_per_card), seconds per single review and reviews per card. expected_minutes = (due + new) x sec_per_card, rounded up to 5. Reviews are clipped at 60 s; pace is null under 30 reviews."
+};
+function register3(_server, ctx) {
+  defineTool(
+    ctx,
+    "anki_status",
+    { description: DESCRIPTIONS.anki_status, annotations: READ_ONLY, inputSchema: {} },
+    async () => statusJson(ctx.anki())
+  );
+  if (process.env.ANKI_REBUILD_DIR) {
+    defineTool(
+      ctx,
+      "rebuild_yield_decks",
+      {
+        description: DESCRIPTIONS.rebuild_yield_decks,
+        annotations: { ...EDIT, openWorldHint: true },
+        inputSchema: { post_message: boolean2().default(false) }
+      },
+      async ({ post_message }) => pyJsonDumps(await rebuildYieldDecks(post_message))
+    );
+  }
+  if (process.env.ANKI_DUE_LOAD === "1") {
+    defineTool(
+      ctx,
+      "due_load",
+      {
+        description: DESCRIPTIONS.due_load,
+        annotations: READ_ONLY,
+        inputSchema: { days_ahead: number2().int().default(0) }
+      },
+      async ({ days_ahead }) => pyJsonDumps(await loadNumbers(ctx.anki(), days_ahead))
+    );
+  }
+}
+
+// src/tools/collection.ts
+var DESCRIPTIONS2 = {
   add_notes: 'Add up to 100 notes in one call. Prefer this over repeated `add_note`.\n\n    Get the user\'s approval for the cards first, and look at `get_examples` so\n    the new cards match their style. Field content gets the same conversions\n    as `add_note`: `<math>` becomes MathJax, and backticks become `<code>`.\n\n    Every note is added or rejected on its own, for example as a duplicate,\n    so one bad card never sinks the batch.\n\n    Args:\n        notes: List of {deckName, modelName, fields, tags?, picture?}.\n\n    Returns:\n        JSON with counts and per-index results. Each result has status\n        "added" with a noteId, or "failed" with a reason.\n    ',
   delete_notes: "Permanently delete notes and every card generated from them.\n\n    This cannot be undone through this server. Only set `confirm=True` after\n    the user has explicitly approved deleting these specific notes. To hide a\n    card temporarily, use `set_suspended` instead.\n\n    Args:\n        note_ids: Note IDs (not card IDs) to delete.\n        confirm: Must be True; guards against accidental deletion.\n    ",
   list_tags: 'List the tags in the collection, so new cards reuse existing names.\n\n    Args:\n        contains: Optional case-insensitive substring filter\n            (for example "spanish").\n    ',
   create_deck: 'Create a deck, or a nested deck such as "Spanish::Verbs".\n\n    If the deck already exists, nothing changes and the call still succeeds.\n\n    Args:\n        deck: Full deck name; use "::" to separate subdecks.\n    ',
-  sync: "Sync the collection with AnkiWeb.\n\n    Call this before a review session, so cards reviewed on other devices are\n    included, and again afterwards. The user must be logged in to AnkiWeb in\n    Anki.\n    ",
+  sync: "Sync the collection with AnkiWeb, then report what he has been doing.\n\n    Call this before answering anything about Anki, reviews, his study today or\n    how long he has been at it, so cards reviewed on other devices are\n    included. Returns JSON: when it last synced and by what, reviews and\n    minutes today, and his latest review session (start, end, count, minutes).\n    A sync under ANKI_SYNC_COOLDOWN seconds ago (by anything) is skipped.\n    The user must be logged in to AnkiWeb in Anki.\n    ",
   get_review_stats: "Summarise recent review activity.\n\n    Returns today's count, the total and average over the window, the number\n    of active days, the current streak and a daily series. Use it to discuss\n    progress or consistency.\n\n    Args:\n        days: Size of the window in days, counting back from today\n            (default 14).\n    ",
   find_struggling_cards: "Find the cards the user keeps forgetting (leeches and near-leeches).\n\n    Cards are ranked by lapses, most first, then by ease, lowest first.\n    Suspended cards are excluded. Good next steps are to rewrite a card with\n    `update_note_fields`, split it into simpler cards, or add mnemonics.\n    `inspect_cards` gives the full review history.\n\n    Args:\n        deck: Optional deck to restrict to (includes subdecks).\n        min_lapses: Minimum number of times forgotten (default 3).\n        limit: Maximum number of cards to return (default 10).\n    ",
   retrieve_media_file: 'Fetch a file from Anki\'s media folder. Images come back as images.\n\n    Use this to look at an image on a card, for example `[image: x.png]` in\n    `search_notes` output. Non-image files are only described.\n\n    Args:\n        filename: Media filename as referenced in the card (for example\n            "diagram.png").\n    ',
@@ -56785,7 +57048,7 @@ function dayNumber(iso) {
 function isoOfDay(day) {
   return new Date(day * DAY_MS).toISOString().slice(0, 10);
 }
-function round1(x) {
+function round12(x) {
   const isTie = Number.isInteger(x * 4) && !Number.isInteger(x * 2);
   if (!isTie) return Number(x.toFixed(1));
   const down = Math.floor(x * 10);
@@ -56818,7 +57081,7 @@ function summariseReviewDays(rows, today, days) {
     ["window_days", days],
     ["reviewed_today", counts.get(todayN) ?? 0],
     ["total_in_window", total],
-    ["average_per_day", pyFloat(round1(total / days))],
+    ["average_per_day", pyFloat(round12(total / days))],
     ["active_days", window2.length],
     ["current_streak_days", streak(new Set(counts.keys()), todayN)],
     ["daily", window2.map(
@@ -56886,12 +57149,12 @@ function monotonicSeconds() {
 function syncCooldown() {
   return pyFloatParse(process.env.ANKI_SYNC_COOLDOWN ?? "0");
 }
-function register3(_server, ctx) {
+function register4(_server, ctx) {
   defineTool(
     ctx,
     "add_notes",
     {
-      description: DESCRIPTIONS.add_notes,
+      description: DESCRIPTIONS2.add_notes,
       annotations: ADDITIVE,
       inputSchema: { notes: array(NoteSpec) }
     },
@@ -56926,7 +57189,7 @@ function register3(_server, ctx) {
     ctx,
     "delete_notes",
     {
-      description: DESCRIPTIONS.delete_notes,
+      description: DESCRIPTIONS2.delete_notes,
       annotations: DESTRUCTIVE,
       inputSchema: { note_ids: array(number2().int()), confirm: boolean2().default(false) }
     },
@@ -56943,7 +57206,7 @@ function register3(_server, ctx) {
     ctx,
     "list_tags",
     {
-      description: DESCRIPTIONS.list_tags,
+      description: DESCRIPTIONS2.list_tags,
       annotations: READ_ONLY,
       inputSchema: { contains: optional2(string2()) }
     },
@@ -56963,7 +57226,7 @@ function register3(_server, ctx) {
     ctx,
     "create_deck",
     {
-      description: DESCRIPTIONS.create_deck,
+      description: DESCRIPTIONS2.create_deck,
       annotations: EDIT,
       inputSchema: { deck: string2() }
     },
@@ -56977,22 +57240,26 @@ function register3(_server, ctx) {
   defineTool(
     ctx,
     "sync",
-    { description: DESCRIPTIONS.sync, annotations: NETWORK, inputSchema: {} },
+    { description: DESCRIPTIONS2.sync, annotations: NETWORK, inputSchema: {} },
     async () => {
       const cooldown = syncCooldown();
-      if (cooldown && monotonicSeconds() - lastSync < cooldown) {
-        return "Synced moments ago; skipped.";
+      const last = readLastSync();
+      const ago = last ? Date.now() / 1e3 - last.at : monotonicSeconds() - lastSync;
+      const anki = ctx.anki();
+      if (cooldown && ago < cooldown) {
+        return statusJson(anki, { sync: "skipped: synced moments ago" });
       }
-      await ctx.anki().sync();
+      await anki.sync();
       lastSync = monotonicSeconds();
-      return "Sync with AnkiWeb complete.";
+      writeLastSync("sync tool");
+      return statusJson(anki, { sync: "done" });
     }
   );
   defineTool(
     ctx,
     "get_review_stats",
     {
-      description: DESCRIPTIONS.get_review_stats,
+      description: DESCRIPTIONS2.get_review_stats,
       annotations: READ_ONLY,
       inputSchema: { days: number2().int().default(14) }
     },
@@ -57007,7 +57274,7 @@ function register3(_server, ctx) {
     ctx,
     "find_struggling_cards",
     {
-      description: DESCRIPTIONS.find_struggling_cards,
+      description: DESCRIPTIONS2.find_struggling_cards,
       annotations: READ_ONLY,
       inputSchema: {
         deck: optional2(string2()),
@@ -57040,7 +57307,7 @@ function register3(_server, ctx) {
     ctx,
     "retrieve_media_file",
     {
-      description: DESCRIPTIONS.retrieve_media_file,
+      description: DESCRIPTIONS2.retrieve_media_file,
       annotations: READ_ONLY,
       inputSchema: { filename: string2() },
       structuredOutput: false
@@ -57069,7 +57336,7 @@ function register3(_server, ctx) {
   defineTool(
     ctx,
     "get_gui_context",
-    { description: DESCRIPTIONS.get_gui_context, annotations: READ_ONLY, inputSchema: {} },
+    { description: DESCRIPTIONS2.get_gui_context, annotations: READ_ONLY, inputSchema: {} },
     async () => {
       const anki = ctx.anki();
       let card = await anki.guiCurrentCard();
@@ -57101,7 +57368,7 @@ function register3(_server, ctx) {
 }
 
 // src/tools/coreDescriptions.ts
-var DESCRIPTIONS2 = {
+var DESCRIPTIONS3 = {
   num_cards_due_today: "Get the number of cards due today, overdue and learning cards included, with an optional deck filter.",
   list_decks_and_notes: "Get all decks (excluding specified patterns) and note types with their fields.",
   get_examples: "Get example notes from Anki to guide your flashcard making. Limit the number of examples returned and provide a sampling technique:\n\n        - random: Randomly sample notes\n        - recent: Notes added in the last week\n        - most_reviewed: Notes with more than 10 reviews\n        - best_performance: Notes with less than 3 lapses\n        - mature: Notes with interval greater than 21 days\n        - young: Notes with interval less than 7 days\n\n    Args:\n        deck: Optional[str] - Filter by specific deck (use exact name).\n        limit: int - Maximum number of examples to return (default 5).\n        sample: str - Sampling technique (random, recent, most_reviewed, best_performance, mature, young).\n    ",
@@ -57145,29 +57412,29 @@ async function findDueCardIds(client, deck, day = 0) {
   return cardIds;
 }
 function buildExampleQuery(deck, sample2) {
-  const parts = ["-is:suspended", ...EXCLUDE_STRINGS.map((ex) => `-note:*${ex}*`)];
-  if (deck) parts.push(deckClause(deck));
+  const parts2 = ["-is:suspended", ...EXCLUDE_STRINGS.map((ex) => `-note:*${ex}*`)];
+  if (deck) parts2.push(deckClause(deck));
   switch (sample2) {
     case "recent":
-      parts.push("added:7");
+      parts2.push("added:7");
       break;
     case "most_reviewed":
-      parts.push("prop:reps>10");
+      parts2.push("prop:reps>10");
       break;
     case "best_performance":
-      parts.push("prop:lapses<3 is:review");
+      parts2.push("prop:lapses<3 is:review");
       break;
     case "mature":
-      parts.push("prop:ivl>=21 -is:learn");
+      parts2.push("prop:ivl>=21 -is:learn");
       break;
     case "young":
-      parts.push("is:review prop:ivl<=7 -is:learn");
+      parts2.push("is:review prop:ivl<=7 -is:learn");
       break;
     case "random":
-      parts.push("is:review");
+      parts2.push("is:review");
       break;
   }
-  return parts.join(" ");
+  return parts2.join(" ");
 }
 function formatExampleNotes(notesInfo) {
   return notesInfo.map((note) => {
@@ -57223,12 +57490,12 @@ function sample(items, k) {
 }
 var RATINGS = ["wrong", "hard", "good", "easy"];
 var SAMPLES = /^(random|recent|most_reviewed|best_performance|mature|young)$/;
-function register4(_server, ctx) {
+function register5(_server, ctx) {
   defineTool(
     ctx,
     "num_cards_due_today",
     {
-      description: DESCRIPTIONS2.num_cards_due_today,
+      description: DESCRIPTIONS3.num_cards_due_today,
       annotations: READ_ONLY,
       inputSchema: { deck: optional2(string2()) }
     },
@@ -57243,7 +57510,7 @@ function register4(_server, ctx) {
     ctx,
     "list_decks_and_notes",
     {
-      description: DESCRIPTIONS2.list_decks_and_notes,
+      description: DESCRIPTIONS3.list_decks_and_notes,
       annotations: READ_ONLY,
       inputSchema: {}
     },
@@ -57278,7 +57545,7 @@ ${noteTypesStr}`;
     ctx,
     "get_examples",
     {
-      description: DESCRIPTIONS2.get_examples,
+      description: DESCRIPTIONS3.get_examples,
       annotations: READ_ONLY,
       inputSchema: {
         deck: optional2(string2()),
@@ -57310,7 +57577,7 @@ ${examplesJson}`;
     ctx,
     "fetch_due_cards_for_review",
     {
-      description: DESCRIPTIONS2.fetch_due_cards_for_review,
+      description: DESCRIPTIONS3.fetch_due_cards_for_review,
       annotations: READ_ONLY,
       inputSchema: {
         deck: optional2(string2()),
@@ -57335,7 +57602,7 @@ ${examplesJson}`;
     ctx,
     "submit_reviews",
     {
-      description: DESCRIPTIONS2.submit_reviews,
+      description: DESCRIPTIONS3.submit_reviews,
       annotations: DESTRUCTIVE,
       // rescheduling cannot be undone here
       inputSchema: {
@@ -57397,7 +57664,7 @@ ${messages.join("\n")}`;
     ctx,
     "add_note",
     {
-      description: DESCRIPTIONS2.add_note,
+      description: DESCRIPTIONS3.add_note,
       annotations: ADDITIVE,
       inputSchema: {
         deckName: string2(),
@@ -57425,7 +57692,7 @@ ${messages.join("\n")}`;
     ctx,
     "store_media_file",
     {
-      description: DESCRIPTIONS2.store_media_file,
+      description: DESCRIPTIONS3.store_media_file,
       annotations: DESTRUCTIVE,
       // overwrites a same-named media file
       inputSchema: {
@@ -57456,7 +57723,7 @@ ${messages.join("\n")}`;
     ctx,
     "search_notes",
     {
-      description: DESCRIPTIONS2.search_notes,
+      description: DESCRIPTIONS3.search_notes,
       annotations: READ_ONLY,
       inputSchema: {
         query: string2().describe("Anki search query string"),
@@ -57690,7 +57957,7 @@ function copySchedulingArgError(targets, sourceCardId, sourceNoteId) {
   return null;
 }
 var ids = () => array(number2().int());
-function register5(_server, ctx) {
+function register6(_server, ctx) {
   defineTool(
     ctx,
     "inspect_cards",
@@ -57780,10 +58047,10 @@ function register5(_server, ctx) {
       const anki = ctx.anki();
       if (add.length > 0) await anki.addTags([...note_ids], add.join(" "));
       if (remove.length > 0) await anki.removeTags([...note_ids], remove.join(" "));
-      const parts = [];
-      if (add.length > 0) parts.push(`added: [${add.join(", ")}]`);
-      if (remove.length > 0) parts.push(`removed: [${remove.join(", ")}]`);
-      return `Updated tags on ${note_ids.length} notes \u2014 ${parts.join("; ")}.`;
+      const parts2 = [];
+      if (add.length > 0) parts2.push(`added: [${add.join(", ")}]`);
+      if (remove.length > 0) parts2.push(`removed: [${remove.join(", ")}]`);
+      return `Updated tags on ${note_ids.length} notes \u2014 ${parts2.join("; ")}.`;
     }
   );
   defineTool(
@@ -59466,7 +59733,7 @@ function drawNumber(raster, text, x, y, scale, background) {
 
 // src/tools/occlusion.ts
 var IO_MODEL = "Image Occlusion";
-var DESCRIPTIONS3 = {
+var DESCRIPTIONS4 = {
   preview_image_occlusion: "Preview an image occlusion before adding it: returns the image with the\n    removed labels painted white and each tested box outlined and numbered\n    by card, plus the image's size in pixels.\n\n    Workflow:\n    1. Call with empty `tested` to read the image's pixel size.\n    2. Look at the image and place boxes by eye, in pixels of the original\n       image: [x0, y0, x1, y1], top-left to bottom-right, covering the\n       whole label text. `pad` grows every box a few pixels.\n    3. Call again and check the preview: every tested label fully inside\n       its box, no box clipping a neighbouring label, every removed label\n       gone. Adjust the boxes and preview again until it is right.\n    4. Show the user the preview and get their approval, then call\n       `add_image_occlusion` with the same arguments.\n\n    Args:\n        image: The diagram: {path} (absolute local file, preferred),\n            {data} (base64) or {url}. PNG, JPEG or WebP.\n        tested: Labels to test, each {label, box: [x0, y0, x1, y1], group?}.\n            Each item is its own card; items sharing a `group` number are\n            hidden together on one card. Cards are numbered in order of\n            first appearance.\n        removed: Boxes of labels to paint out (not tested, not shown).\n        pad: Pixels added on every side of every box (default 3).\n    ",
   add_image_occlusion: 'Add one native Anki Image Occlusion note from a labelled diagram.\n\n    Only call this after `preview_image_occlusion` with the same arguments\n    and after the user has approved that preview. Removed labels are\n    painted white in a new PNG copy of the image, which is stored in Anki\'s\n    media folder; the original file is not changed. Each tested item\n    becomes a masked card (same `group` = one card). The Comments field\n    records which label each card tests. The note is read back and its\n    card count checked; `inspect_cards(note_ids=[id], properties=["fields"])`\n    shows the stored Occlusion text.\n\n    Needs Anki 23.10 or later (the built-in "Image Occlusion" note type).\n\n    Args:\n        image: Same as for `preview_image_occlusion`.\n        tested: Same as for `preview_image_occlusion`.\n        removed: Same as for `preview_image_occlusion`.\n        deck: Deck to add the note to.\n        tags: Optional tags.\n        header: Optional text shown above the image on both sides.\n        back_extra: Optional text shown on the answer side only.\n        pad: Pixels added on every side of every box (default 3).\n        hide_all_guess_one: True (default) keeps the other masks covered on\n            each question; False shows the other labels.\n    '
 };
@@ -59635,12 +59902,12 @@ async function addAndVerify(client, payload) {
   const cards = (await client.findCards(`nid:${noteId}`)).length;
   return { noteId, cards, stored };
 }
-function register6(_server, ctx) {
+function register7(_server, ctx) {
   defineTool(
     ctx,
     "preview_image_occlusion",
     {
-      description: DESCRIPTIONS3.preview_image_occlusion,
+      description: DESCRIPTIONS4.preview_image_occlusion,
       inputSchema: SHARED_SHAPE,
       annotations: READ_ONLY,
       structuredOutput: false
@@ -59665,7 +59932,7 @@ function register6(_server, ctx) {
     ctx,
     "add_image_occlusion",
     {
-      description: DESCRIPTIONS3.add_image_occlusion,
+      description: DESCRIPTIONS4.add_image_occlusion,
       inputSchema: {
         ...SHARED_SHAPE,
         deck: string2(),
@@ -59728,11 +59995,12 @@ function createServer2(options = {}) {
   );
   const ctx = createContext(server, options);
   registerSearchSyntax(server);
-  register4(server, ctx);
-  register2(server, ctx);
-  register3(server, ctx);
   register5(server, ctx);
+  register2(server, ctx);
+  register4(server, ctx);
   register6(server, ctx);
+  register7(server, ctx);
+  register3(server, ctx);
   register(server, ctx);
   advertiseEmptyPrompts(server);
   applyToolMode(ctx, options.toolMode);

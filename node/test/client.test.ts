@@ -141,6 +141,7 @@ describe("typed wrappers forward to invoke", () => {
     ["getTags", (c) => c.getTags(), "getTags", {}],
     ["createDeck", (c) => c.createDeck("D"), "createDeck", { deck: "D" }],
     ["sync", (c) => c.sync(), "sync", {}],
+    ["cardReviews", (c) => c.cardReviews("D", 5), "cardReviews", { deck: "D", startID: 5 }],
     ["getNumCardsReviewedByDay", (c) => c.getNumCardsReviewedByDay(), "getNumCardsReviewedByDay", {}],
     ["retrieveMediaFile", (c) => c.retrieveMediaFile("a.png"), "retrieveMediaFile", { filename: "a.png" }],
     ["guiCurrentCard", (c) => c.guiCurrentCard(), "guiCurrentCard", {}],

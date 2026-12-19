@@ -22,6 +22,7 @@ import {
 import { pyFloatParse, pyStrip } from "../pyfmt.js";
 import { pyFloat, pyJsonDumps } from "../pyjson.js";
 import { defineTool, optional, type ToolContext } from "../tool.js";
+import { readLastSync, statusJson, writeLastSync } from "./ops.js";
 
 const DESCRIPTIONS = {
   add_notes:
@@ -33,7 +34,7 @@ const DESCRIPTIONS = {
   create_deck:
     "Create a deck, or a nested deck such as \"Spanish::Verbs\".\n\n    If the deck already exists, nothing changes and the call still succeeds.\n\n    Args:\n        deck: Full deck name; use \"::\" to separate subdecks.\n    ",
   sync:
-    "Sync the collection with AnkiWeb.\n\n    Call this before a review session, so cards reviewed on other devices are\n    included, and again afterwards. The user must be logged in to AnkiWeb in\n    Anki.\n    ",
+    "Sync the collection with AnkiWeb, then report what he has been doing.\n\n    Call this before answering anything about Anki, reviews, his study today or\n    how long he has been at it, so cards reviewed on other devices are\n    included. Returns JSON: when it last synced and by what, reviews and\n    minutes today, and his latest review session (start, end, count, minutes).\n    A sync under ANKI_SYNC_COOLDOWN seconds ago (by anything) is skipped.\n    The user must be logged in to AnkiWeb in Anki.\n    ",
   get_review_stats:
     "Summarise recent review activity.\n\n    Returns today's count, the total and average over the window, the number\n    of active days, the current streak and a daily series. Use it to discuss\n    progress or consistency.\n\n    Args:\n        days: Size of the window in days, counting back from today\n            (default 14).\n    ",
   find_struggling_cards:
@@ -387,12 +388,16 @@ export function register(_server: McpServer, ctx: ToolContext): void {
     { description: DESCRIPTIONS.sync, annotations: NETWORK, inputSchema: {} },
     async () => {
       const cooldown = syncCooldown();
-      if (cooldown && monotonicSeconds() - lastSync < cooldown) {
-        return "Synced moments ago; skipped.";
+      const last = readLastSync();
+      const ago = last ? Date.now() / 1000 - last.at : monotonicSeconds() - lastSync;
+      const anki = ctx.anki();
+      if (cooldown && ago < cooldown) {
+        return statusJson(anki, { sync: "skipped: synced moments ago" });
       }
-      await ctx.anki().sync();
+      await anki.sync();
       lastSync = monotonicSeconds();
-      return "Sync with AnkiWeb complete.";
+      writeLastSync("sync tool");
+      return statusJson(anki, { sync: "done" });
     },
   );
 

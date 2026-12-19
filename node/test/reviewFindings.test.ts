@@ -418,9 +418,9 @@ describe("ANKI_SYNC_COOLDOWN is float()", () => {
   it("'inf' syncs once, then skips", async () => {
     resetSyncCooldown();
     vi.stubEnv("ANKI_SYNC_COOLDOWN", "inf");
-    const { text } = await connectServer(fakeAnki({ sync: null }));
-    expect(await text("sync")).toBe("Sync with AnkiWeb complete.");
-    expect(await text("sync")).toBe("Synced moments ago; skipped.");
+    const { text } = await connectServer(fakeAnki({ sync: null, deckNames: [], cardReviews: [] }));
+    expect(JSON.parse(await text("sync")).sync).toBe("done");
+    expect(JSON.parse(await text("sync")).sync).toBe("skipped: synced moments ago");
     resetSyncCooldown();
   });
 

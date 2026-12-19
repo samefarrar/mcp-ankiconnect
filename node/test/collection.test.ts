@@ -12,6 +12,9 @@ import {
 } from "../src/tools/collection.js";
 import { ankiError, connectServer, fakeAnki } from "./helpers.js";
 
+/** No decks, so the status report finds no reviews. */
+const QUIET = { deckNames: [], cardReviews: [] };
+
 beforeEach(() => resetSyncCooldown());
 
 function note(front: string, deck = "Default") {
@@ -170,16 +173,18 @@ describe("list_tags / create_deck / sync", () => {
     expect(await text("create_deck", { deck: "  " })).toMatch(/^SYSTEM_ERROR:/);
   });
 
-  it("sync invokes Anki's sync", async () => {
-    const anki = fakeAnki({ sync: null });
+  it("sync invokes Anki's sync and reports status", async () => {
+    const anki = fakeAnki({ sync: null, ...QUIET });
     const { text } = await connectServer(anki);
-    expect(await text("sync")).toBe("Sync with AnkiWeb complete.");
+    const out = JSON.parse(await text("sync"));
+    expect(out.sync).toBe("done");
+    expect(out.reviewed_today).toBe(0);
     expect(anki.callsOf("sync")).toHaveLength(1);
   });
 
   it("sync cooldown skips a second sync", async () => {
     vi.stubEnv("ANKI_SYNC_COOLDOWN", "60");
-    const anki = fakeAnki({ sync: null });
+    const anki = fakeAnki({ sync: null, ...QUIET });
     const { text } = await connectServer(anki);
     await text("sync");
     expect(await text("sync")).toContain("skipped");
@@ -187,7 +192,7 @@ describe("list_tags / create_deck / sync", () => {
   });
 
   it("sync without a cooldown always syncs", async () => {
-    const anki = fakeAnki({ sync: null });
+    const anki = fakeAnki({ sync: null, ...QUIET });
     const { text } = await connectServer(anki);
     await text("sync");
     await text("sync");

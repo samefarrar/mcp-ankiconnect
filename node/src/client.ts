@@ -37,6 +37,7 @@ export const AnkiAction = {
   FORGET_CARDS: "forgetCards",
   RELEARN_CARDS: "relearnCards",
   GET_REVIEWS_OF_CARDS: "getReviewsOfCards",
+  CARD_REVIEWS: "cardReviews",
   // --- feature-parity additions ---
   MULTI: "multi",
   SET_SPECIFIC_VALUE_OF_CARD: "setSpecificValueOfCard",
@@ -491,6 +492,11 @@ export class AnkiConnectClient {
   /** Returns {card_id_str: [review_entry, ...]}. */
   getReviewsOfCards(cards: number[]): Promise<Record<string, AnkiRow[]>> {
     return this.invoke(AnkiAction.GET_REVIEWS_OF_CARDS, { cards });
+  }
+
+  /** Review-log rows [id_ms, cid, usn, ease, ivl, lastIvl, factor, time_ms, type] of one deck since startID. */
+  cardReviews(deck: string, startID: number): Promise<number[][]> {
+    return this.invoke(AnkiAction.CARD_REVIEWS, { deck, startID });
   }
 
   // --- Feature-parity wrappers ---------------------------------------------
